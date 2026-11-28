@@ -37,25 +37,25 @@
 			"explorer/context": [
 				{
 					"command": "extension.instantCommitExplorer",
-					"group": "InstantCommit@1"
+					"group": "zz_instantcommit@99"
 				}
 			],
 			"scm/resourceState/context": [
 				{
 					"command": "extension.instantCommitStates",
-					"group": "InstantCommit@1"
+					"group": "zz_instantcommit@99"
 				}
 			],
 			"scm/resourceFolder/context": [
 				{
 					"command": "extension.instantCommitStates",
-					"group": "InstantCommit@1"
+					"group": "zz_instantcommit@99"
 				}
 			],
 			"scm/resourceGroup/context": [
 				{
 					"command": "extension.instantCommitGroups",
-					"group": "InstantCommit@1"
+					"group": "zz_instantcommit@99"
 				}
 			]
 		}

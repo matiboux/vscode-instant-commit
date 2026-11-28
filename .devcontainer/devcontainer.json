@@ -1,0 +1,15 @@
+{
+  "name": "vscode-instant-commit",
+  "image": "ghcr.io/matiboux/devbox-node-docker:24-pnpm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {
+      "moby": false
+    }
+  },
+  "workspaceMount": "type=bind,source=${localWorkspaceFolder},target=/workdir,consistency=cached",
+  "runArgs": ["--workdir", "/workdir"],
+  "workspaceFolder": "/workdir",
+  "overrideCommand": true,
+  "postCreateCommand": "git config --global --add safe.directory /workdir",
+  "shutdownAction": "stopContainer"
+}

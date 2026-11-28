@@ -208,6 +208,20 @@ function generateMessage(fileChanges: FileChange[])
 	return lines.join('\n')
 }
 
+function getWorkingTreeChanges(repository: GitRepository): GitChange[]
+{
+	const state = repository.state as GitRepository['state'] & { untrackedChanges?: GitChange[] }
+	const changes = [...state.workingTreeChanges]
+	for (const untracked of state.untrackedChanges ?? [])
+	{
+		if (!changes.some(change => change.uri.path === untracked.uri.path))
+		{
+			changes.push(untracked)
+		}
+	}
+	return changes
+}
+
 async function generateMessageStaged(repository: GitRepository)
 {
 	const fileChanges =
@@ -242,7 +256,7 @@ async function instantCommit(repository: GitRepository, fileChanges: FileChange[
 async function instantCommitFiles(repository: GitRepository, resourceUris: vscode.Uri[])
 {
 	const stagedFiles = await repository.diffIndexWithHEAD()
-	const changedFiles = await repository.diffWithHEAD()
+	const changedFiles = getWorkingTreeChanges(repository)
 
 	console.log(`Staged files (${stagedFiles.length}):`, stagedFiles)
 	console.log(`Changed files (${changedFiles.length}):`, changedFiles)
@@ -343,7 +357,7 @@ async function _instantCommitGroups(...resourceGroups: vscode.SourceControlResou
 	}
 
 	const stagedFiles = await repository.diffIndexWithHEAD()
-	const changedFiles = await repository.diffWithHEAD()
+	const changedFiles = getWorkingTreeChanges(repository)
 
 	console.log(`Staged files (${stagedFiles.length}):`, stagedFiles)
 	console.log(`Changed files (${changedFiles.length}):`, changedFiles)

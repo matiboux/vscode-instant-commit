@@ -93,9 +93,9 @@
   "scripts": {
     "vscode:prepublish": "npm run lint && npm run compile",
     "build": "mkdir -p build && vsce package --out build/",
-    "compile": "tsc -p ./",
+    "compile": "tsc -p tsconfig.build.json",
     "lint": "biome lint .",
-    "watch": "tsc -watch -p ./",
+    "watch": "tsc -watch -p tsconfig.build.json",
     "publish": "vsce publish",
     "patch": "npm version patch -m \"Bump version to %s\"",
     "minor": "npm version minor -m \"Bump version to %s\"",

@@ -5,17 +5,17 @@
     "lib": [
       "es2020"
     ],
-    "outDir": "out",
-    "sourceMap": true,
     "strict": true,
-    "types": ["node", "vscode", "jest"],
-    "rootDir": "src"
+    "esModuleInterop": true,
+    "noEmit": true,
+    "types": ["node", "vscode", "jest"]
   },
   "exclude": [
     "node_modules",
     ".vscode-test"
   ],
   "include": [
-    "src"
+    "src",
+    "test"
   ]
 }

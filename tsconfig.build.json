@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "out",
+    "rootDir": "src",
+    "sourceMap": true,
+    "noEmit": false,
+    "types": ["node", "vscode"]
+  },
+  "include": [
+    "src"
+  ]
+}

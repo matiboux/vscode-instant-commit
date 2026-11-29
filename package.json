@@ -4,7 +4,21 @@
   "description": "Instant commit your changes with a single click, auto generating a commit message for you.",
   "version": "0.0.7",
   "publisher": "Matiboux",
-  "repository": "https://github.com/matiboux/vscode-instant-commit",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/matiboux/vscode-instant-commit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/matiboux/vscode-instant-commit/issues"
+  },
+  "homepage": "https://github.com/matiboux/vscode-instant-commit#readme",
+  "keywords": [
+    "git",
+    "commit",
+    "commit message",
+    "scm",
+    "productivity"
+  ],
   "author": "Matiboux",
   "license": "MIT",
   "engines": {
@@ -62,7 +76,7 @@
   },
   "main": "./out/extension.js",
   "scripts": {
-    "vscode:prepublish": "npm run compile",
+    "vscode:prepublish": "npm run lint && npm run compile",
     "build": "mkdir -p build && vsce package --out build/",
     "compile": "tsc -p ./",
     "lint": "biome lint .",

@@ -3,7 +3,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 
-import { Change as GitChange, Status } from '../src/api/git'
+import { type Change as GitChange, Status } from '../src/api/git'
 import { FileChange } from '../src/changes'
 import { commitOnly } from '../src/gitCommit'
 

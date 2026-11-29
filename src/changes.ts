@@ -1,6 +1,6 @@
 import * as path from 'path'
 
-import { Change as GitChange, Status as GitStatus } from './api/git'
+import { type Change as GitChange, Status as GitStatus } from './api/git'
 
 export type GitSource = 'index' | 'workingTree'
 
@@ -88,7 +88,7 @@ export class FileChange
 
 export function generateMessage(fileChanges: FileChange[])
 {
-	let lines = []
+	const lines = []
 	let commonPath = fileChanges.length >= 1 ? fileChanges[0].relativePath : undefined
 	let commonStatus = fileChanges.length >= 1 ? fileChanges[0].status : undefined
 

@@ -1,4 +1,4 @@
-import { Change as GitChange, Status } from '../src/api/git'
+import { type Change as GitChange, Status } from '../src/api/git'
 import { FileChange, generateMessage, getGitSourceFromStatus } from '../src/changes'
 
 const ROOT = '/repo'

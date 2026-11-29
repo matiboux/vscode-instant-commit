@@ -1,7 +1,7 @@
 import * as vscode from 'vscode'
 
-import { API as GitAPI, Change as GitChange, GitExtension, Repository as GitRepository, Status as GitStatus } from './api/git'
-import { FileChange, generateMessage, GitSource } from './changes'
+import { type API as GitAPI, type Change as GitChange, type GitExtension, type Repository as GitRepository, Status as GitStatus } from './api/git'
+import { FileChange, generateMessage, type GitSource } from './changes'
 import { commitOnly } from './gitCommit'
 
 function getGitExtension(): GitAPI | undefined

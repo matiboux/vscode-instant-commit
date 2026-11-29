@@ -4,7 +4,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { promisify } from 'util'
 
-import { FileChange, generateMessage } from './changes'
+import { type FileChange, generateMessage } from './changes'
 
 const execFileAsync = promisify(execFile)
 

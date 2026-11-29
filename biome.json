@@ -1,0 +1,8 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"formatter": { "enabled": false },
+	"assist": { "enabled": false },
+	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+	"files": { "includes": ["src/**", "test/**", "!src/api"] },
+	"linter": { "enabled": true, "rules": { "recommended": true } }
+}

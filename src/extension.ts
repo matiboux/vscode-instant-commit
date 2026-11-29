@@ -4,7 +4,7 @@ import { type API as GitAPI, type Change as GitChange, type GitExtension, type R
 import { FileChange, generateMessage } from './changes'
 import type { GitSource } from './status'
 import { commitOnly } from './gitCommit'
-import { findDeepestContaining } from './repositoryPath'
+import { findSingleContaining } from './repositoryPath'
 
 function getGitExtension(): GitAPI | undefined
 {
@@ -21,7 +21,7 @@ function getGitExtension(): GitAPI | undefined
 	return git
 }
 
-function getGitRepository(resourceUri?: vscode.Uri): GitRepository | undefined
+function getGitRepository(resourceUris: vscode.Uri[]): GitRepository | undefined
 {
 	const git = getGitExtension()
 	if (!git)
@@ -35,12 +35,20 @@ function getGitRepository(resourceUri?: vscode.Uri): GitRepository | undefined
 		return
 	}
 
-	if (!resourceUri)
+	const result = findSingleContaining(git.repositories, repository => repository.rootUri.fsPath, resourceUris.map(resourceUri => resourceUri.fsPath))
+	switch (result?.kind)
 	{
-		return git.repositories[0]
+		case undefined:
+			return git.repositories[0]
+		case 'found':
+			return result.item
+		case 'mixed':
+			vscode.window.showErrorMessage('Selected files belong to different Git repositories. Please select files from a single repository.')
+			return
+		case 'unmatched':
+			vscode.window.showErrorMessage(`Not in a Git repository: ${result.filePath}`)
+			return
 	}
-
-	return findDeepestContaining(git.repositories, repository => repository.rootUri.fsPath, resourceUri.fsPath)
 }
 
 function getWorkingTreeChanges(repository: GitRepository): GitChange[]
@@ -188,8 +196,7 @@ async function instantCommitFiles(repository: GitRepository, resourceUris: vscod
 
 async function _instantCommitExplorer(focusedResourceUri: vscode.Uri, resourceUris: vscode.Uri[])
 {
-	// Todo: Support multiple repositories
-	const repository = getGitRepository(resourceUris[0])
+	const repository = getGitRepository(resourceUris)
 	if (!repository)
 	{
 		return
@@ -201,8 +208,7 @@ async function _instantCommitExplorer(focusedResourceUri: vscode.Uri, resourceUr
 
 async function _instantCommitStates(...resourceStates: vscode.SourceControlResourceState[])
 {
-	// Todo: Support multiple repositories
-	const repository = getGitRepository(resourceStates[0]?.resourceUri)
+	const repository = getGitRepository(resourceStates.map(resourceState => resourceState.resourceUri))
 	if (!repository)
 	{
 		return
@@ -223,8 +229,7 @@ async function _instantCommitStates(...resourceStates: vscode.SourceControlResou
 
 async function _instantCommitGroups(...resourceGroups: vscode.SourceControlResourceGroup[])
 {
-	// Todo: Support multiple repositories
-	const repository = getGitRepository(resourceGroups[0]?.resourceStates[0]?.resourceUri)
+	const repository = getGitRepository(resourceGroups.flatMap(resourceGroup => resourceGroup.resourceStates.map(resourceState => resourceState.resourceUri)))
 	if (!repository)
 	{
 		return

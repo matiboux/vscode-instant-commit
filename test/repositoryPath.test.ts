@@ -1,4 +1,4 @@
-import { findDeepestContaining, isPathInside } from '../src/repositoryPath'
+import { findDeepestContaining, findSingleContaining, isPathInside } from '../src/repositoryPath'
 
 describe('isPathInside', () =>
 {
@@ -31,5 +31,31 @@ describe('findDeepestContaining', () =>
 	{
 		expect(find('/a/repo-other/file.ts')).toBe('/a/repo-other')
 		expect(find('/a/repo-x/file.ts')).toBeUndefined()
+	})
+})
+
+describe('findSingleContaining', () =>
+{
+	const repos = ['/a/repo', '/b/repo']
+	const find = (...filePaths: string[]) => findSingleContaining(repos, repo => repo, filePaths)
+
+	test('finds the repository shared by all paths', () =>
+	{
+		expect(find('/a/repo/x', '/a/repo/y/z')).toEqual({ kind: 'found', item: '/a/repo' })
+	})
+
+	test('reports paths spread over several repositories', () =>
+	{
+		expect(find('/a/repo/x', '/b/repo/y')).toEqual({ kind: 'mixed' })
+	})
+
+	test('reports paths outside of every repository', () =>
+	{
+		expect(find('/a/repo/x', '/c/y')).toEqual({ kind: 'unmatched', filePath: '/c/y' })
+	})
+
+	test('returns nothing for no paths', () =>
+	{
+		expect(find()).toBeUndefined()
 	})
 })

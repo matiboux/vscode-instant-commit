@@ -24,3 +24,28 @@ export function findDeepestContaining<T>(items: T[], getFolderPath: (item: T) =>
 	}
 	return best
 }
+
+export type SingleContainer<T> =
+	| { kind: 'found', item: T }
+	| { kind: 'unmatched', filePath: string }
+	| { kind: 'mixed' }
+
+// Find the one folder containing all the paths, or tell why there is none
+export function findSingleContaining<T>(items: T[], getFolderPath: (item: T) => string, filePaths: string[]): SingleContainer<T> | undefined
+{
+	let found: T | undefined
+	for (const filePath of filePaths)
+	{
+		const item = findDeepestContaining(items, getFolderPath, filePath)
+		if (item === undefined)
+		{
+			return { kind: 'unmatched', filePath }
+		}
+		if (found !== undefined && found !== item)
+		{
+			return { kind: 'mixed' }
+		}
+		found = item
+	}
+	return found === undefined ? undefined : { kind: 'found', item: found }
+}

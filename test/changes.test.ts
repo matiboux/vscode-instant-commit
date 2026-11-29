@@ -98,6 +98,46 @@ describe('commit message', () =>
 	})
 })
 
+describe('moved files', () =>
+{
+	function moved(from: string, to: string)
+	{
+		return new FileChange(
+			{
+				uri: { path: `${ROOT}/${to}` },
+				originalUri: { path: `${ROOT}/${from}` },
+				status: Status.INDEX_RENAMED,
+			} as unknown as GitChange,
+			ROOT,
+			'index',
+		)
+	}
+
+	test('a single moved file names where it comes from and goes to', () =>
+	{
+		expect(generateMessage([moved('a.ts', 'src/a.ts')])).toBe('Move a.ts to src/a.ts')
+	})
+
+	test('a rename within the same folder is still a rename', () =>
+	{
+		expect(generateMessage([moved('src/a.ts', 'src/b.ts')])).toBe('Rename src/b.ts')
+	})
+
+	test('several moved files get a "Move x files to" summary', () =>
+	{
+		const message = generateMessage([moved('a.ts', 'src/a.ts'), moved('b.ts', 'src/b.ts')])
+
+		expect(message).toBe('Move 2 files to src/\n\nMove a.ts to src/a.ts\nMove b.ts to src/b.ts')
+	})
+
+	test('moves mixed with other changes are summarised as updates', () =>
+	{
+		const message = generateMessage([moved('a.ts', 'src/a.ts'), workingTree('src/b.ts', Status.MODIFIED)])
+
+		expect(message.split('\n')[0]).toBe('Update 2 files from src/')
+	})
+})
+
 describe('file change', () =>
 {
 	test('a change keeps the source it was picked from', () =>

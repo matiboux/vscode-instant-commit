@@ -1,12 +1,13 @@
 import * as path from 'node:path'
 
-import type { Change as GitChange, Status as GitStatus } from './api/git'
+import { type Change as GitChange, Status as GitStatus } from './api/git'
 import { ensureGitStatusSource, type GitSource, getGitSourceFromStatus, statusToString } from './status'
 
 export class FileChange
 {
 	path: string
 	relativePath: string
+	originalRelativePath: string | undefined
 	status: GitStatus | undefined
 	change: GitChange | undefined
 	source: GitSource
@@ -33,6 +34,25 @@ export class FileChange
 		}
 
 		this.relativePath = path.relative(rootPath, this.path).replace(/\\/g, '/')
+
+		const originalPath = typeof change === 'string' ? undefined : change.originalUri?.path
+		this.originalRelativePath =
+			originalPath === undefined
+				? undefined
+				: path.relative(rootPath, originalPath).replace(/\\/g, '/')
+	}
+
+	// A staged rename that changes the folder of the file
+	get isMove()
+	{
+		return this.status === GitStatus.INDEX_RENAMED
+			&& this.originalRelativePath !== undefined
+			&& path.posix.dirname(this.originalRelativePath) !== path.posix.dirname(this.relativePath)
+	}
+
+	get action()
+	{
+		return this.isMove ? 'Move' : statusToString(this.status)
 	}
 }
 
@@ -67,7 +87,7 @@ export function generateMessage(fileChanges: FileChange[])
 {
 	const lines = []
 	let commonPath = fileChanges.length >= 1 ? fileChanges[0].relativePath : undefined
-	let commonStatus = fileChanges.length >= 1 ? fileChanges[0].status : undefined
+	let commonAction = fileChanges.length >= 1 ? fileChanges[0].action : undefined
 
 	for (const fileChange of fileChanges)
 	{
@@ -77,22 +97,26 @@ export function generateMessage(fileChanges: FileChange[])
 			commonPath = findLongestPathPrefix(commonPath, fileChange.relativePath)
 		}
 
-		// Update common letter
-		if (commonStatus !== undefined && statusToString(commonStatus) !== statusToString(fileChange.status))
+		// Update common action
+		if (commonAction !== undefined && commonAction !== fileChange.action)
 		{
-			commonStatus = undefined
+			commonAction = undefined
 		}
 
-		lines.push(`${statusToString(fileChange.status)} ${fileChange.relativePath}`)
+		lines.push(
+			fileChange.isMove
+				? `Move ${fileChange.originalRelativePath} to ${fileChange.relativePath}`
+				: `${fileChange.action} ${fileChange.relativePath}`)
 	}
 
 	if (fileChanges.length > 1)
 	{
-		let summary = `${statusToString(commonStatus)} ${fileChanges.length} files`
+		let summary = `${commonAction ?? 'Update'} ${fileChanges.length} files`
 
 		if (commonPath)
 		{
-			summary += ` from ${commonPath}`
+			// Moved files are described by where they went
+			summary += commonAction === 'Move' ? ` to ${commonPath}` : ` from ${commonPath}`
 		}
 
 		// Prepend summary to lines

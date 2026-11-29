@@ -1,8 +1,44 @@
-# NodeJS
-node_modules/
+# -- Generic rules:
+
+# Environment files
+.env*.local*
+
+# Temporary files
+._*
+*.cache
+*.log*
+*.swp
+*~
+
+# System files
+.DS_Store
+Thumbs.db
+
+# -- Editor rules:
 
 # VS Code
-out/
+.vscode/**/*
+!.vscode/extensions.json
 
-# Projet
+# Jetbrains
+.idea/
+
+# Other
+*.njsproj
+*.ntvs*
+*.sln
+*.suo
+*.sw?
+
+# -- Application rules:
+
+# Node.js
+.coverage/
+.pnpm-store/
+dist/
+node_modules/
+tsconfig*.tsbuildinfo
+
+# Generated files
 build/
+out/

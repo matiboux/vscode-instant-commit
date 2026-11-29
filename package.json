@@ -1,106 +1,106 @@
 {
-	"name": "instant-commit",
-	"displayName": "Instant Commit",
-	"description": "Instant commit your changes with a single click, auto generating a commit message for you.",
-	"version": "0.0.7",
-	"publisher": "Matiboux",
-	"repository": "https://github.com/matiboux/vscode-instant-commit",
-	"author": "Matiboux",
-	"license": "MIT",
-	"engines": {
-		"vscode": "^1.69.0"
-	},
-	"categories": [
-		"SCM Providers"
-	],
-	"activationEvents": [
-		"onCommand:extension.instantCommitExplorer",
-		"onCommand:extension.instantCommitStates",
-		"onCommand:extension.instantCommitGroups"
-	],
-	"contributes": {
-		"commands": [
-			{
-				"command": "extension.instantCommitExplorer",
-				"title": "Instant Commit"
-			},
-			{
-				"command": "extension.instantCommitStates",
-				"title": "Instant Commit"
-			},
-			{
-				"command": "extension.instantCommitGroups",
-				"title": "Instant Commit"
-			}
-		],
-		"menus": {
-			"explorer/context": [
-				{
-					"command": "extension.instantCommitExplorer",
-					"group": "zz_instantcommit@99"
-				}
-			],
-			"scm/resourceState/context": [
-				{
-					"command": "extension.instantCommitStates",
-					"group": "zz_instantcommit@99"
-				}
-			],
-			"scm/resourceFolder/context": [
-				{
-					"command": "extension.instantCommitStates",
-					"group": "zz_instantcommit@99"
-				}
-			],
-			"scm/resourceGroup/context": [
-				{
-					"command": "extension.instantCommitGroups",
-					"group": "zz_instantcommit@99"
-				}
-			]
-		}
-	},
-	"main": "./out/extension.js",
-	"scripts": {
-		"vscode:prepublish": "npm run compile",
-		"build": "mkdir -p build && vsce package --out build/",
-		"compile": "tsc -p ./",
-		"lint": "biome lint .",
-		"watch": "tsc -watch -p ./",
-		"publish": "vsce publish",
-		"patch": "npm version patch -m \"Bump version to %s\"",
-		"minor": "npm version minor -m \"Bump version to %s\"",
-		"major": "npm version major -m \"Bump version to %s\"",
-		"test": "jest"
-	},
-	"devDependencies": {
-		"@biomejs/biome": "2.6.9",
-		"@types/jest": "^29.5.14",
-		"@types/node": "^18.6.3",
-		"@types/vscode": "^1.69.0",
-		"@vscode/vsce": "^4.1.1",
-		"jest": "^29.7.0",
-		"ts-jest": "^29.4.15",
-		"typescript": "^4.7.4"
-	},
-	"jest": {
-		"preset": "ts-jest",
-		"testEnvironment": "node",
-		"roots": [
-			"<rootDir>/test"
-		],
-		"transform": {
-			"^.+\\.ts$": [
-				"ts-jest",
-				{
-					"tsconfig": {
-						"module": "commonjs",
-						"target": "es2020",
-						"strict": true,
-						"esModuleInterop": true
-					}
-				}
-			]
-		}
-	}
+  "name": "instant-commit",
+  "displayName": "Instant Commit",
+  "description": "Instant commit your changes with a single click, auto generating a commit message for you.",
+  "version": "0.0.7",
+  "publisher": "Matiboux",
+  "repository": "https://github.com/matiboux/vscode-instant-commit",
+  "author": "Matiboux",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.69.0"
+  },
+  "categories": [
+    "SCM Providers"
+  ],
+  "activationEvents": [
+    "onCommand:extension.instantCommitExplorer",
+    "onCommand:extension.instantCommitStates",
+    "onCommand:extension.instantCommitGroups"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "extension.instantCommitExplorer",
+        "title": "Instant Commit"
+      },
+      {
+        "command": "extension.instantCommitStates",
+        "title": "Instant Commit"
+      },
+      {
+        "command": "extension.instantCommitGroups",
+        "title": "Instant Commit"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "extension.instantCommitExplorer",
+          "group": "zz_instantcommit@99"
+        }
+      ],
+      "scm/resourceState/context": [
+        {
+          "command": "extension.instantCommitStates",
+          "group": "zz_instantcommit@99"
+        }
+      ],
+      "scm/resourceFolder/context": [
+        {
+          "command": "extension.instantCommitStates",
+          "group": "zz_instantcommit@99"
+        }
+      ],
+      "scm/resourceGroup/context": [
+        {
+          "command": "extension.instantCommitGroups",
+          "group": "zz_instantcommit@99"
+        }
+      ]
+    }
+  },
+  "main": "./out/extension.js",
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "build": "mkdir -p build && vsce package --out build/",
+    "compile": "tsc -p ./",
+    "lint": "biome lint .",
+    "watch": "tsc -watch -p ./",
+    "publish": "vsce publish",
+    "patch": "npm version patch -m \"Bump version to %s\"",
+    "minor": "npm version minor -m \"Bump version to %s\"",
+    "major": "npm version major -m \"Bump version to %s\"",
+    "test": "jest"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^18.6.3",
+    "@types/vscode": "^1.69.0",
+    "@vscode/vsce": "^4.1.1",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.4.15",
+    "typescript": "^4.7.4"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/test"
+    ],
+    "transform": {
+      "^.+\\.ts$": [
+        "ts-jest",
+        {
+          "tsconfig": {
+            "module": "commonjs",
+            "target": "es2020",
+            "strict": true,
+            "esModuleInterop": true
+          }
+        }
+      ]
+    }
+  }
 }

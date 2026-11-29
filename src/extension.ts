@@ -66,6 +66,7 @@ async function generateMessageStaged(repository: GitRepository)
 	return generateMessage(fileChanges)
 }
 
+// Changes picked from the index are already staged: do not re-add them,
 // or unstaged modifications of the same files would be committed too.
 async function instantCommitAll(repository: GitRepository, fileChanges: FileChange[])
 {

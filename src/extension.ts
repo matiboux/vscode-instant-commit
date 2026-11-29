@@ -271,12 +271,12 @@ export function activate(context: vscode.ExtensionContext)
 {
 	console.log('Extension "instant-commit" is now active')
 
-	const instantCommitExplorer = vscode.commands.registerCommand('extension.instantCommitExplorer', safely(_instantCommitExplorer))
+	const instantCommitExplorer = vscode.commands.registerCommand('instantCommit.explorer', safely(_instantCommitExplorer))
 	context.subscriptions.push(instantCommitExplorer)
 
-	const instantCommitStates = vscode.commands.registerCommand('extension.instantCommitStates', safely(_instantCommitStates))
+	const instantCommitStates = vscode.commands.registerCommand('instantCommit.states', safely(_instantCommitStates))
 	context.subscriptions.push(instantCommitStates)
 
-	const instantCommitGroups = vscode.commands.registerCommand('extension.instantCommitGroups', safely(_instantCommitGroups))
+	const instantCommitGroups = vscode.commands.registerCommand('instantCommit.groups', safely(_instantCommitGroups))
 	context.subscriptions.push(instantCommitGroups)
 }

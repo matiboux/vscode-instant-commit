@@ -14,47 +14,47 @@
     "SCM Providers"
   ],
   "activationEvents": [
-    "onCommand:extension.instantCommitExplorer",
-    "onCommand:extension.instantCommitStates",
-    "onCommand:extension.instantCommitGroups"
+    "onCommand:instantCommit.explorer",
+    "onCommand:instantCommit.states",
+    "onCommand:instantCommit.groups"
   ],
   "contributes": {
     "commands": [
       {
-        "command": "extension.instantCommitExplorer",
+        "command": "instantCommit.explorer",
         "title": "Instant Commit"
       },
       {
-        "command": "extension.instantCommitStates",
+        "command": "instantCommit.states",
         "title": "Instant Commit"
       },
       {
-        "command": "extension.instantCommitGroups",
+        "command": "instantCommit.groups",
         "title": "Instant Commit"
       }
     ],
     "menus": {
       "explorer/context": [
         {
-          "command": "extension.instantCommitExplorer",
+          "command": "instantCommit.explorer",
           "group": "zz_instantcommit@99"
         }
       ],
       "scm/resourceState/context": [
         {
-          "command": "extension.instantCommitStates",
+          "command": "instantCommit.states",
           "group": "zz_instantcommit@99"
         }
       ],
       "scm/resourceFolder/context": [
         {
-          "command": "extension.instantCommitStates",
+          "command": "instantCommit.states",
           "group": "zz_instantcommit@99"
         }
       ],
       "scm/resourceGroup/context": [
         {
-          "command": "extension.instantCommitGroups",
+          "command": "instantCommit.groups",
           "group": "zz_instantcommit@99"
         }
       ]

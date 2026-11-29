@@ -5,7 +5,7 @@ import * as vscode from 'vscode'
 import { type API as GitAPI, type Change as GitChange, type GitExtension, type Repository as GitRepository, Status as GitStatus } from './api/git'
 import { applyMessagePrefix, FileChange, generateMessage } from './changes'
 import type { GitSource } from './status'
-import { commitOnly, getHead, undoCommit } from './gitCommit'
+import { commitOnly, getHead, NothingToCommitError, undoCommit } from './gitCommit'
 import { findSingleContaining } from './repositoryPath'
 import { popChange } from './selection'
 
@@ -191,6 +191,12 @@ async function instantCommit(repository: GitRepository, fileChanges: FileChange[
 	}
 	catch (error)
 	{
+		if (error instanceof NothingToCommitError)
+		{
+			vscode.window.showInformationMessage(error.message)
+			return
+		}
+
 		log('Error:', error)
 		const message = error instanceof Error ? error.message : String(error)
 		vscode.window.showErrorMessage(`Instant commit failed: ${message}`)

@@ -27,6 +27,15 @@ async function runGitWithPaths(rootPath: string, args: string[], paths: string[]
 	}
 }
 
+export class NothingToCommitError extends Error
+{
+	constructor()
+	{
+		super('Nothing to commit: the selected files have no changes.')
+		this.name = 'NothingToCommitError'
+	}
+}
+
 export async function getHead(rootPath: string)
 {
 	return (await runGit(rootPath, ['rev-parse', 'HEAD'])).trim()
@@ -100,6 +109,14 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[], re
 
 		// Stage the picked working tree changes, in the temporary index only
 		await runGitWithPaths(rootPath, ['add', '-A'], workingTreePaths, env)
+
+		// Picked files without any change (or folders without any change inside)
+		// would make `git commit` fail: say so before asking for a message.
+		const stagedChanges = await runGit(rootPath, ['diff', '--cached', '--name-only', '-z'], env)
+		if (stagedChanges.length === 0)
+		{
+			throw new NothingToCommitError()
+		}
 
 		const commitMessage = await refineMessage(generateMessage(fileChanges))
 		if (commitMessage === undefined)

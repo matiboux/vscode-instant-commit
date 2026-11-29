@@ -5,7 +5,7 @@ import * as path from 'node:path'
 
 import { type Change as GitChange, Status } from '../src/api/git'
 import { FileChange } from '../src/changes'
-import { commitOnly, getHead, undoCommit } from '../src/gitCommit'
+import { commitOnly, getHead, NothingToCommitError, undoCommit } from '../src/gitCommit'
 
 let root: string
 
@@ -249,5 +249,29 @@ describe('undo', () =>
 	test('refuses to undo the first commit', async () =>
 	{
 		await expect(undoCommit(root, await getHead(root))).rejects.toThrow('first commit')
+	})
+})
+
+describe('nothing to commit', () =>
+{
+	test('an unchanged file is refused, leaving everything as it was', async () =>
+	{
+		write('b.txt', 'staged\n')
+		git('add', 'b.txt')
+		const head = git('rev-parse', 'HEAD')
+
+		await expect(commitOnly(root, [fromWorkingTree('a.txt', Status.MODIFIED)])).rejects.toBeInstanceOf(NothingToCommitError)
+
+		expect(git('rev-parse', 'HEAD')).toBe(head)
+		expect(status()).toEqual(['M  b.txt'])
+	})
+
+	test('the message is not requested when there is nothing to commit', async () =>
+	{
+		const refine = jest.fn(message => message)
+
+		await expect(commitOnly(root, [fromWorkingTree('a.txt', Status.MODIFIED)], refine)).rejects.toThrow('Nothing to commit')
+
+		expect(refine).not.toHaveBeenCalled()
 	})
 })

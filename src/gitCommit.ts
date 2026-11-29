@@ -27,6 +27,32 @@ async function runGitWithPaths(rootPath: string, args: string[], paths: string[]
 	}
 }
 
+export async function getHead(rootPath: string)
+{
+	return (await runGit(rootPath, ['rev-parse', 'HEAD'])).trim()
+}
+
+// Undo a commit with a soft reset, keeping its changes staged.
+// Refuses to act if HEAD is no longer that commit, or if it has no parent.
+export async function undoCommit(rootPath: string, expectedHead: string)
+{
+	if (await getHead(rootPath) !== expectedHead)
+	{
+		throw new Error('HEAD has moved since the instant commit, nothing was undone.')
+	}
+
+	try
+	{
+		await runGit(rootPath, ['rev-parse', '--verify', '-q', 'HEAD~1'])
+	}
+	catch
+	{
+		throw new Error('The instant commit is the first commit of the repository, it cannot be undone.')
+	}
+
+	await runGit(rootPath, ['reset', '--soft', 'HEAD~1'])
+}
+
 // Adjust the generated message before committing, or return undefined to cancel
 export type MessageRefiner = (message: string) => string | undefined | Promise<string | undefined>
 

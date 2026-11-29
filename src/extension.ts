@@ -5,7 +5,7 @@ import * as vscode from 'vscode'
 import { type API as GitAPI, type Change as GitChange, type GitExtension, type Repository as GitRepository, Status as GitStatus } from './api/git'
 import { applyMessagePrefix, FileChange, generateMessage } from './changes'
 import type { GitSource } from './status'
-import { commitOnly } from './gitCommit'
+import { commitOnly, getHead, undoCommit } from './gitCommit'
 import { findSingleContaining } from './repositoryPath'
 import { popChange } from './selection'
 
@@ -138,6 +138,23 @@ async function instantCommitAll(repository: GitRepository, fileChanges: FileChan
 	return commitMessage
 }
 
+async function undo(repository: GitRepository, head: string)
+{
+	try
+	{
+		await undoCommit(repository.rootUri.fsPath, head)
+		log('Undid the instant commit', head)
+		await repository.status()
+		vscode.window.showInformationMessage('Instant commit undone. Its changes are staged.')
+	}
+	catch (error)
+	{
+		log('Error:', error)
+		const message = error instanceof Error ? error.message : String(error)
+		vscode.window.showErrorMessage(`Unable to undo the instant commit: ${message}`)
+	}
+}
+
 async function instantCommit(repository: GitRepository, fileChanges: FileChange[], mode: 'all' | 'only')
 {
 	log(`File changes to commit (${mode}):`, fileChanges)
@@ -159,13 +176,18 @@ async function instantCommit(repository: GitRepository, fileChanges: FileChange[
 		}
 
 		log(`Committed:\n${commitMessage}`)
-		vscode.window.showInformationMessage(`Instant committed: ${commitMessage.split('\n', 1)[0]}`)
 
 		if (mode === 'only')
 		{
 			// The commit ran outside of the Git extension: refresh its view of the repository
 			await repository.status().catch(error => log('Unable to refresh the repository status:', error))
 		}
+
+		// Not awaited: the notification stays open until the user acts on it or dismisses it
+		const head = await getHead(repository.rootUri.fsPath)
+		void vscode.window
+			.showInformationMessage(`Instant committed: ${commitMessage.split('\n', 1)[0]}`, 'Undo')
+			.then(choice => choice === 'Undo' ? undo(repository, head) : undefined)
 	}
 	catch (error)
 	{

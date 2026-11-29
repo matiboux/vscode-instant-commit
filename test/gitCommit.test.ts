@@ -5,7 +5,7 @@ import * as path from 'node:path'
 
 import { type Change as GitChange, Status } from '../src/api/git'
 import { FileChange } from '../src/changes'
-import { commitOnly } from '../src/gitCommit'
+import { commitOnly, getHead, undoCommit } from '../src/gitCommit'
 
 let root: string
 
@@ -219,5 +219,35 @@ describe('message formatting', () =>
 		expect(message).toBeUndefined()
 		expect(git('rev-parse', 'HEAD')).toBe(head)
 		expect(status()).toEqual([' M a.txt', 'M  b.txt'])
+	})
+})
+
+describe('undo', () =>
+{
+	test('a soft reset puts the committed changes back in the index', async () =>
+	{
+		write('a.txt', 'changed\n')
+		await commitOnly(root, [fromWorkingTree('a.txt', Status.MODIFIED)])
+
+		await undoCommit(root, await getHead(root))
+
+		expect(lastMessage()).toBe('initial')
+		expect(status()).toEqual(['M  a.txt'])
+	})
+
+	test('refuses when HEAD has moved', async () =>
+	{
+		write('a.txt', 'changed\n')
+		await commitOnly(root, [fromWorkingTree('a.txt', Status.MODIFIED)])
+		const head = await getHead(root)
+		git('commit', '-q', '--allow-empty', '-m', 'later')
+
+		await expect(undoCommit(root, head)).rejects.toThrow('HEAD has moved')
+		expect(lastMessage()).toBe('later')
+	})
+
+	test('refuses to undo the first commit', async () =>
+	{
+		await expect(undoCommit(root, await getHead(root))).rejects.toThrow('first commit')
 	})
 })

@@ -1,5 +1,5 @@
 import { execFile } from 'child_process'
-import * as fs from 'fs'
+import { promises as fs } from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { promisify } from 'util'
@@ -42,15 +42,23 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[])
 	const indexPath = path.resolve(
 		rootPath,
 		(await runGit(rootPath, ['rev-parse', '--git-path', 'index'])).trim())
-	const tempIndexPath = path.join(
-		fs.mkdtempSync(path.join(os.tmpdir(), 'instant-commit-')), 'index')
+	const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'instant-commit-'))
+	const tempIndexPath = path.join(tempDir, 'index')
 	const env = { GIT_INDEX_FILE: tempIndexPath }
 
 	try
 	{
-		if (fs.existsSync(indexPath))
+		try
 		{
-			fs.copyFileSync(indexPath, tempIndexPath)
+			await fs.copyFile(indexPath, tempIndexPath)
+		}
+		catch (error)
+		{
+			// No index file yet (fresh repository): start from an empty one
+			if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+			{
+				throw error
+			}
 		}
 
 		// Unstage every other staged file, in the temporary index only
@@ -76,6 +84,6 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[])
 	}
 	finally
 	{
-		fs.rmSync(path.dirname(tempIndexPath), { recursive: true, force: true })
+		await fs.rm(tempDir, { recursive: true, force: true })
 	}
 }

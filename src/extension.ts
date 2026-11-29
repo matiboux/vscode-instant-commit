@@ -101,6 +101,12 @@ async function instantCommit(repository: GitRepository, fileChanges: FileChange[
 				: await commitOnly(repository.rootUri.fsPath, fileChanges)
 
 		vscode.window.showInformationMessage(`Instant committed: ${commitMessage.split('\n', 1)[0]}`)
+
+		if (mode === 'only')
+		{
+			// The commit ran outside of the Git extension: refresh its view of the repository
+			await repository.status().catch(error => console.error('Unable to refresh the repository status:', error))
+		}
 	}
 	catch (error)
 	{

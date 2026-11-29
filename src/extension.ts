@@ -98,6 +98,7 @@ class FileChange
 	relativePath: string
 	status: GitStatus | undefined
 	change: GitChange | undefined
+	source: GitSource
 
 	constructor(change: GitChange, rootPath: string, source: GitSource)
 	constructor(path: string, rootPath: string, status?: GitStatus)
@@ -107,10 +108,12 @@ class FileChange
 		{
 			this.path = change
 			this.status = typeof status === 'number' ? status : undefined
+			this.source = 'workingTree'
 		}
 		else
 		{
 			this.path = change.uri.path
+			this.source = typeof status === 'string' ? status : getGitSourceFromStatus(change.status)
 			this.status =
 				typeof status === 'string'
 					? ensureGitStatusSource(change.status, status)
@@ -235,8 +238,11 @@ async function instantCommit(repository: GitRepository, fileChanges: FileChange[
 {
 	console.log('File changes to commit:', fileChanges)
 
+	// Changes picked from the index are already staged: do not re-add them,
+	// or unstaged modifications of the same files would be committed too.
 	const fileChangesPaths =
 		fileChanges
+			.filter(fileChange => fileChange.source === 'workingTree')
 			.filter(fileChange => fileChange.status !== GitStatus.INDEX_DELETED)
 			.map(fileChange => fileChange.path)
 
@@ -253,7 +259,25 @@ async function instantCommit(repository: GitRepository, fileChanges: FileChange[
 	vscode.window.showInformationMessage(`Instant committed: ${commitMessage.split('\n', 1)[0]}`)
 }
 
-async function instantCommitFiles(repository: GitRepository, resourceUris: vscode.Uri[])
+// Staged changes that are also part of the working tree selection are accepted:
+// adding the whole file to the index covers them.
+function removeCoveredStagedFiles(stagedFiles: GitChange[], fileChanges: FileChange[])
+{
+	const workingTreePaths = new Set(
+		fileChanges
+			.filter(fileChange => fileChange.source === 'workingTree')
+			.map(fileChange => fileChange.path))
+
+	for (let i = stagedFiles.length - 1; i >= 0; i--)
+	{
+		if (workingTreePaths.has(stagedFiles[i].uri.path))
+		{
+			stagedFiles.splice(i, 1)
+		}
+	}
+}
+
+async function instantCommitFiles(repository: GitRepository, resourceUris: vscode.Uri[], sourceHints: (GitSource | undefined)[] = [])
 {
 	const stagedFiles = await repository.diffIndexWithHEAD()
 	const changedFiles = getWorkingTreeChanges(repository)
@@ -262,40 +286,47 @@ async function instantCommitFiles(repository: GitRepository, resourceUris: vscod
 	console.log(`Changed files (${changedFiles.length}):`, changedFiles)
 
 	const fileChanges: FileChange[] = []
-	for (const resourceUri of resourceUris)
+	for (let index = 0; index < resourceUris.length; index++)
 	{
-		const popChange = (path: string, searchStagedFiles: boolean = true): [GitChange, GitSource] | undefined =>
+		const resourceUri = resourceUris[index]
+		const sourceHint = sourceHints[index]
+
+		const popFrom = (changes: GitChange[], path: string) =>
 			{
-				if (searchStagedFiles)
+				const i = changes.findIndex(change => change.uri.path === path)
+				return i >= 0 ? changes.splice(i, 1)[0] : undefined
+			}
+
+		const popChange = (path: string): [GitChange, GitSource] | undefined =>
+			{
+				if (sourceHint === 'index')
 				{
-					// Pop change from staged files
-					for (let i = 0; i < stagedFiles.length; i++)
+					// Selected in the staged group: commit what is staged, nothing more
+					const staged = popFrom(stagedFiles, path)
+					if (staged)
 					{
-						const stagedFile = stagedFiles[i]
-						if (stagedFile.uri.path === path)
-						{
-							stagedFiles.splice(i, 1) // Remove from staged files
-							return [stagedFile, 'index']
-						}
+						return [staged, 'index']
 					}
+
+					const changed = popFrom(changedFiles, path)
+					return changed ? [changed, 'workingTree'] : undefined
 				}
 
-				// Pop change from changed files
-				for (let i = 0; i < changedFiles.length; i++)
+				// Selected in the changes group or the explorer: commit the whole file
+				// from the working tree, which also covers its staged part.
+				const changed = popFrom(changedFiles, path)
+				if (changed)
 				{
-					const changedFile = changedFiles[i]
-					if (changedFile.uri.path === path)
-					{
-						changedFiles.splice(i, 1) // Remove from staged files
-						return [changedFile, 'workingTree']
-					}
+					popFrom(stagedFiles, path)
+					return [changed, 'workingTree']
 				}
 
-				return undefined
+				const staged = popFrom(stagedFiles, path)
+				return staged ? [staged, 'index'] : undefined
 			}
 
 		const fullPath = resourceUri.path
-		const change = popChange(fullPath, true)
+		const change = popChange(fullPath)
 		console.log(`Found change for ${fullPath}`, change)
 		if (change)
 		{
@@ -313,9 +344,13 @@ async function instantCommitFiles(repository: GitRepository, resourceUris: vscod
 		return
 	}
 
+	removeCoveredStagedFiles(stagedFiles, fileChanges)
 	if (stagedFiles.length > 0)
 	{
-		vscode.window.showErrorMessage('Please clean up your staged files before instant committing.')
+		console.log('Leftover staged files:', stagedFiles)
+		vscode.window.showErrorMessage(
+			'Please clean up your staged files before instant committing: '
+			+ stagedFiles.map(stagedFile => path.relative(repository.rootUri.path, stagedFile.uri.path)).join(', '))
 		return
 	}
 
@@ -344,7 +379,17 @@ async function _instantCommitStates(...resourceStates: vscode.SourceControlResou
 		return
 	}
 
-	instantCommitFiles(repository, resourceStates.map(resourceState => resourceState.resourceUri))
+	// The git extension tags its resource states with their group type (1 = index)
+	const sourceHints = resourceStates.map(resourceState =>
+		{
+			const groupType = (resourceState as { resourceGroupType?: number }).resourceGroupType
+			return groupType === undefined ? undefined : groupType === 1 ? 'index' : 'workingTree'
+		})
+
+	instantCommitFiles(
+		repository,
+		resourceStates.map(resourceState => resourceState.resourceUri),
+		sourceHints as (GitSource | undefined)[])
 }
 
 async function _instantCommitGroups(...resourceGroups: vscode.SourceControlResourceGroup[])
@@ -397,9 +442,13 @@ async function _instantCommitGroups(...resourceGroups: vscode.SourceControlResou
 		return
 	}
 
+	removeCoveredStagedFiles(stagedFiles, fileChanges)
 	if (stagedFiles.length > 0)
 	{
-		vscode.window.showErrorMessage('Please clean up your staged files before instant committing.')
+		console.log('Leftover staged files:', stagedFiles)
+		vscode.window.showErrorMessage(
+			'Please clean up your staged files before instant committing: '
+			+ stagedFiles.map(stagedFile => path.relative(repository.rootUri.path, stagedFile.uri.path)).join(', '))
 		return
 	}
 

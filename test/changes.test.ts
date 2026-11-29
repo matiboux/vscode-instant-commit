@@ -3,11 +3,15 @@ import { FileChange, generateMessage, getGitSourceFromStatus } from '../src/chan
 
 const ROOT = '/repo'
 
-const workingTree = (relativePath: string, status: Status) =>
-	new FileChange({ uri: { path: `${ROOT}/${relativePath}` }, status } as unknown as GitChange, ROOT, 'workingTree')
+function workingTree(relativePath: string, status: Status)
+{
+	return new FileChange({ uri: { path: `${ROOT}/${relativePath}` }, status } as unknown as GitChange, ROOT, 'workingTree')
+}
 
-const staged = (relativePath: string, status: Status) =>
-	new FileChange({ uri: { path: `${ROOT}/${relativePath}` }, status } as unknown as GitChange, ROOT, 'index')
+function staged(relativePath: string, status: Status)
+{
+	return new FileChange({ uri: { path: `${ROOT}/${relativePath}` }, status } as unknown as GitChange, ROOT, 'index')
+}
 
 describe('commit message', () =>
 {

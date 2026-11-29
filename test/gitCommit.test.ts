@@ -9,25 +9,54 @@ import { commitOnly } from '../src/gitCommit'
 
 let root: string
 
-const git = (...args: string[]) =>
-	execFileSync('git', args, { cwd: root, encoding: 'utf8' })
+function git(...args: string[])
+{
+	return execFileSync('git', args, { cwd: root, encoding: 'utf8' })
+}
 
-const write = (file: string, content: string) =>
+function write(file: string, content: string)
+{
 	fs.writeFileSync(path.join(root, file), content)
+}
 
-const read = (file: string) =>
-	fs.readFileSync(path.join(root, file), 'utf8')
+function read(file: string)
+{
+	return fs.readFileSync(path.join(root, file), 'utf8')
+}
 
 // Same shape as what the git extension reports
-const fromWorkingTree = (file: string, status: Status) =>
-	new FileChange({ uri: { path: path.join(root, file) }, status } as unknown as GitChange, root, 'workingTree')
+function fromWorkingTree(file: string, status: Status)
+{
+	return new FileChange(
+		{ uri: { path: path.join(root, file) }, status } as unknown as GitChange,
+		root,
+		'workingTree',
+	)
+}
 
-const fromIndex = (file: string, status: Status) =>
-	new FileChange({ uri: { path: path.join(root, file) }, status } as unknown as GitChange, root, 'index')
+function fromIndex(file: string, status: Status)
+{
+	return new FileChange(
+		{ uri: { path: path.join(root, file) }, status } as unknown as GitChange,
+		root,
+		'index',
+	)
+}
 
-const status = () => git('status', '--porcelain').split('\n').filter(Boolean).sort()
-const lastMessage = () => git('log', '-1', '--format=%B').trim()
-const lastFiles = () => git('show', '--name-only', '--format=', 'HEAD').split('\n').filter(Boolean).sort()
+function status()
+{
+	return git('status', '--porcelain').split('\n').filter(Boolean).sort()
+}
+
+function lastMessage()
+{
+	return git('log', '-1', '--format=%B').trim()
+}
+
+function lastFiles()
+{
+	return git('show', '--name-only', '--format=', 'HEAD').split('\n').filter(Boolean).sort()
+}
 
 beforeEach(() =>
 {

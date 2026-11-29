@@ -8,6 +8,7 @@
     "outDir": "out",
     "sourceMap": true,
     "strict": true,
+    "types": ["node", "vscode", "jest"],
     "rootDir": "src"
   },
   "exclude": [

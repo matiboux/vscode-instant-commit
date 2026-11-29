@@ -5,12 +5,20 @@ const ROOT = '/repo'
 
 function workingTree(relativePath: string, status: Status)
 {
-	return new FileChange({ uri: { path: `${ROOT}/${relativePath}` }, status } as unknown as GitChange, ROOT, 'workingTree')
+	return new FileChange(
+		{ uri: { path: `${ROOT}/${relativePath}` }, status } as unknown as GitChange,
+		ROOT,
+		'workingTree',
+	)
 }
 
 function staged(relativePath: string, status: Status)
 {
-	return new FileChange({ uri: { path: `${ROOT}/${relativePath}` }, status } as unknown as GitChange, ROOT, 'index')
+	return new FileChange(
+		{ uri: { path: `${ROOT}/${relativePath}` }, status } as unknown as GitChange,
+		ROOT,
+		'index',
+	)
 }
 
 describe('commit message', () =>
@@ -47,6 +55,21 @@ describe('commit message', () =>
 		])
 
 		expect(message).toBe('Update 2 files from src/\n\nUpdate src/a.ts\nUpdate src/b.ts')
+	})
+
+	test('summary names the deepest common folder', () =>
+	{
+		const nested = generateMessage([
+			workingTree('src/a/x.ts', Status.MODIFIED),
+			workingTree('src/b/y.ts', Status.MODIFIED),
+		])
+		expect(nested.split('\n')[0]).toBe('Update 2 files from src/')
+
+		const sameFolder = generateMessage([
+			workingTree('src/a/x.ts', Status.MODIFIED),
+			workingTree('src/a/y.ts', Status.MODIFIED),
+		])
+		expect(sameFolder.split('\n')[0]).toBe('Update 2 files from src/a/')
 	})
 
 	test('summary names the common folder only when there is one', () =>

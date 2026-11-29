@@ -1,5 +1,8 @@
 # Instant Commit extension for VS Code
 
+[![CI](https://github.com/matiboux/vscode-instant-commit/actions/workflows/ci.yml/badge.svg)](https://github.com/matiboux/vscode-instant-commit/actions/workflows/ci.yml)
+[![Publish](https://github.com/matiboux/vscode-instant-commit/actions/workflows/publish.yml/badge.svg)](https://github.com/matiboux/vscode-instant-commit/actions/workflows/publish.yml)
+
 Instant commit your changes with a single click, auto generating a commit message for you.
 
 

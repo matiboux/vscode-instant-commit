@@ -1,0 +1,32 @@
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Must match the environment configured in the Marketplace Trusted Publishing settings.
+    environment:
+      name: marketplace
+      url: https://marketplace.visualstudio.com/items?itemName=Matiboux.instant-commit
+    permissions:
+      contents: read
+      id-token: write # OIDC token for Marketplace trusted publishing
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Check tag matches package.json version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $version" >&2
+            exit 1
+          fi
+      - run: npm test
+      - run: npx vsce publish --oidc

@@ -1,5 +1,5 @@
 import { type Change as GitChange, Status } from '../src/api/git'
-import { FileChange, generateMessage, getGitSourceFromStatus } from '../src/changes'
+import { FileChange, generateMessage } from '../src/changes'
 
 const ROOT = '/repo'
 
@@ -75,16 +75,8 @@ describe('commit message', () =>
 	})
 })
 
-describe('change source', () =>
+describe('file change', () =>
 {
-	test('index statuses come from the index, others from the working tree', () =>
-	{
-		expect(getGitSourceFromStatus(Status.INDEX_MODIFIED)).toBe('index')
-		expect(getGitSourceFromStatus(Status.INDEX_DELETED)).toBe('index')
-		expect(getGitSourceFromStatus(Status.MODIFIED)).toBe('workingTree')
-		expect(getGitSourceFromStatus(Status.UNTRACKED)).toBe('workingTree')
-	})
-
 	test('a change keeps the source it was picked from', () =>
 	{
 		expect(staged('a.ts', Status.INDEX_MODIFIED).source).toBe('index')

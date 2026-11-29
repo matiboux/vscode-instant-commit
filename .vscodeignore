@@ -1,0 +1,13 @@
+.devcontainer/**
+.editorconfig
+.gitattributes
+.gitignore
+.github/**
+.vscode/**
+biome.json
+build/**
+node_modules/**
+out/**/*.map
+src/**
+test/**
+tsconfig.json

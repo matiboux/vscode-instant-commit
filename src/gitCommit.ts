@@ -27,11 +27,14 @@ async function runGitWithPaths(rootPath: string, args: string[], paths: string[]
 	}
 }
 
+// Adjust the generated message before committing, or return undefined to cancel
+export type MessageRefiner = (message: string) => string | undefined | Promise<string | undefined>
+
 // Commit only the picked files, leaving every other staged change staged.
 // Files picked from the index are committed as staged, files picked from
 // the working tree are committed as they are on disk.
 // This works on a temporary copy of the index, like `git commit --only` does.
-export async function commitOnly(rootPath: string, fileChanges: FileChange[], formatMessage: (message: string) => string = message => message)
+export async function commitOnly(rootPath: string, fileChanges: FileChange[], refineMessage: MessageRefiner = message => message)
 {
 	const pickedPaths = new Set(fileChanges.map(fileChange => fileChange.relativePath))
 	const workingTreePaths =
@@ -72,7 +75,11 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[], fo
 		// Stage the picked working tree changes, in the temporary index only
 		await runGitWithPaths(rootPath, ['add', '-A'], workingTreePaths, env)
 
-		const commitMessage = formatMessage(generateMessage(fileChanges))
+		const commitMessage = await refineMessage(generateMessage(fileChanges))
+		if (commitMessage === undefined)
+		{
+			return undefined
+		}
 
 		await runGit(rootPath, ['commit', '-q', '-m', commitMessage], env)
 

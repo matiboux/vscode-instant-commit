@@ -85,13 +85,31 @@ async function generateMessageStaged(repository: GitRepository)
 		(await repository.diffIndexWithHEAD())
 			.map(change => new FileChange(change, repository.rootUri.path, 'index'))
 
-	return withPrefix(generateMessage(fileChanges))
+	return generateMessage(fileChanges)
 }
 
-function withPrefix(message: string)
+// Apply the settings to a generated message, and let the user edit its title if asked to.
+// Returns undefined when the user cancels.
+async function refineMessage(message: string)
 {
-	const prefix = vscode.workspace.getConfiguration('instantCommit').get<string>('messagePrefix', '')
-	return applyMessagePrefix(message, prefix)
+	const config = vscode.workspace.getConfiguration('instantCommit')
+	const prefixed = applyMessagePrefix(message, config.get<string>('messagePrefix', ''))
+
+	if (!config.get<boolean>('confirmMessage', false))
+	{
+		return prefixed
+	}
+
+	const [title, ...rest] = prefixed.split('\n')
+	const editedTitle = await vscode.window.showInputBox({
+		title: 'Instant Commit',
+		prompt: 'Commit message title (Escape to cancel)',
+		value: title,
+		ignoreFocusOut: true,
+		validateInput: value => value.trim() ? undefined : 'The commit message cannot be empty',
+	})
+
+	return editedTitle === undefined ? undefined : [editedTitle, ...rest].join('\n')
 }
 
 // Changes picked from the index are already staged: do not re-add them,
@@ -109,7 +127,12 @@ async function instantCommitAll(repository: GitRepository, fileChanges: FileChan
 		await repository.add(fileChangesPaths)
 	}
 
-	const commitMessage = await generateMessageStaged(repository)
+	const commitMessage = await refineMessage(await generateMessageStaged(repository))
+	if (commitMessage === undefined)
+	{
+		return undefined
+	}
+
 	await repository.commit(commitMessage)
 
 	return commitMessage
@@ -124,7 +147,16 @@ async function instantCommit(repository: GitRepository, fileChanges: FileChange[
 		const commitMessage =
 			mode === 'all'
 				? await instantCommitAll(repository, fileChanges)
-				: await commitOnly(repository.rootUri.fsPath, fileChanges, withPrefix)
+				: await commitOnly(repository.rootUri.fsPath, fileChanges, refineMessage)
+
+		if (commitMessage === undefined)
+		{
+			vscode.window.showInformationMessage(
+				mode === 'all'
+					? 'Instant commit cancelled. The changes were left staged.'
+					: 'Instant commit cancelled.')
+			return
+		}
 
 		log(`Committed:\n${commitMessage}`)
 		vscode.window.showInformationMessage(`Instant committed: ${commitMessage.split('\n', 1)[0]}`)

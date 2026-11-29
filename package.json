@@ -40,6 +40,11 @@
           "type": "string",
           "default": "",
           "markdownDescription": "Text prepended to the title of every generated commit message, e.g. `chore: `. Include the trailing space or separator yourself."
+        },
+        "instantCommit.confirmMessage": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the generated commit message title in an input box, to edit it or cancel, before committing."
         }
       }
     },

@@ -206,4 +206,18 @@ describe('message formatting', () =>
 		expect(message).toBe('chore: Update a.txt')
 		expect(lastMessage()).toBe('chore: Update a.txt')
 	})
+
+	test('cancelling commits nothing and keeps the real index untouched', async () =>
+	{
+		write('a.txt', 'changed\n')
+		write('b.txt', 'staged\n')
+		git('add', 'b.txt')
+		const head = git('rev-parse', 'HEAD')
+
+		const message = await commitOnly(root, [fromWorkingTree('a.txt', Status.MODIFIED)], () => undefined)
+
+		expect(message).toBeUndefined()
+		expect(git('rev-parse', 'HEAD')).toBe(head)
+		expect(status()).toEqual([' M a.txt', 'M  b.txt'])
+	})
 })

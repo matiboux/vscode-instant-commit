@@ -86,57 +86,57 @@ export class FileChange
 	}
 }
 
+function findLongestPathPrefix(a: string, b: string)
+{
+	while (a.length > 0 && b.length > 0)
+	{
+		if (a === './' || b === './')
+		{
+			return undefined
+		}
+
+		if (a === b)
+		{
+			return a
+		}
+
+		if (a.length > b.length)
+		{
+			a = `${path.dirname(a)}/`
+		}
+		else // b.length > a.length
+		{
+			b = `${path.dirname(b)}/`
+		}
+	}
+
+	return undefined
+}
+
+function statusToString(status: GitStatus | undefined)
+{
+	switch (status)
+	{
+		case GitStatus.INDEX_ADDED:
+		case GitStatus.UNTRACKED:
+			return 'Add'
+		case GitStatus.INDEX_DELETED:
+		case GitStatus.DELETED:
+			return 'Delete'
+		case GitStatus.INDEX_RENAMED:
+			return 'Rename'
+		case GitStatus.INDEX_COPIED:
+			return 'Copy'
+		default:
+			return 'Update'
+	}
+}
+
 export function generateMessage(fileChanges: FileChange[])
 {
 	const lines = []
 	let commonPath = fileChanges.length >= 1 ? fileChanges[0].relativePath : undefined
 	let commonStatus = fileChanges.length >= 1 ? fileChanges[0].status : undefined
-
-	const findLongestPathPrefix = (a: string, b: string) =>
-		{
-			while (a.length > 0 && b.length > 0)
-			{
-				if (a === './' || b === './')
-				{
-					return undefined
-				}
-
-				if (a === b)
-				{
-					return a
-				}
-
-				if (a.length > b.length)
-				{
-					a = `${path.dirname(a)}/`
-				}
-				else // b.length > a.length
-				{
-					b = `${path.dirname(b)}/`
-				}
-			}
-
-			return undefined
-		}
-
-	const statusToString = (status: GitStatus | undefined) =>
-		{
-			switch (status)
-			{
-				case GitStatus.INDEX_ADDED:
-				case GitStatus.UNTRACKED:
-					return 'Add'
-				case GitStatus.INDEX_DELETED:
-				case GitStatus.DELETED:
-					return 'Delete'
-				case GitStatus.INDEX_RENAMED:
-					return 'Rename'
-				case GitStatus.INDEX_COPIED:
-					return 'Copy'
-				default:
-					return 'Update'
-			}
-		}
 
 	for (const fileChange of fileChanges)
 	{

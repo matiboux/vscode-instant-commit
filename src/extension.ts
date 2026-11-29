@@ -177,7 +177,7 @@ async function instantCommitFiles(repository: GitRepository, resourceUris: vscod
 		return
 	}
 
-	instantCommit(repository, fileChanges, 'only')
+	await instantCommit(repository, fileChanges, 'only')
 }
 
 async function _instantCommitExplorer(focusedResourceUri: vscode.Uri, resourceUris: vscode.Uri[])
@@ -190,7 +190,7 @@ async function _instantCommitExplorer(focusedResourceUri: vscode.Uri, resourceUr
 	}
 
 	// instantCommitFiles(repository, [focusedResourceUri, ...resourceUris])
-	instantCommitFiles(repository, resourceUris)
+	await instantCommitFiles(repository, resourceUris)
 }
 
 async function _instantCommitStates(...resourceStates: vscode.SourceControlResourceState[])
@@ -209,7 +209,7 @@ async function _instantCommitStates(...resourceStates: vscode.SourceControlResou
 			return groupType === undefined ? undefined : groupType === 1 ? 'index' : 'workingTree'
 		})
 
-	instantCommitFiles(
+	await instantCommitFiles(
 		repository,
 		resourceStates.map(resourceState => resourceState.resourceUri),
 		sourceHints as (GitSource | undefined)[])
@@ -265,19 +265,37 @@ async function _instantCommitGroups(...resourceGroups: vscode.SourceControlResou
 		return
 	}
 
-	instantCommit(repository, fileChanges, 'all')
+	await instantCommit(repository, fileChanges, 'all')
+}
+
+// Commands are not awaited by VS Code: report unexpected errors instead of leaving them unhandled
+function safely<Args extends unknown[]>(command: (...args: Args) => Promise<void>)
+{
+	return async (...args: Args) =>
+		{
+			try
+			{
+				await command(...args)
+			}
+			catch (error)
+			{
+				console.error(error)
+				const message = error instanceof Error ? error.message : String(error)
+				vscode.window.showErrorMessage(`Instant commit failed: ${message}`)
+			}
+		}
 }
 
 export function activate(context: vscode.ExtensionContext)
 {
 	console.log('Extension "instant-commit" is now active')
 
-	const instantCommitExplorer = vscode.commands.registerCommand('extension.instantCommitExplorer', _instantCommitExplorer)
+	const instantCommitExplorer = vscode.commands.registerCommand('extension.instantCommitExplorer', safely(_instantCommitExplorer))
 	context.subscriptions.push(instantCommitExplorer)
 
-	const instantCommitStates = vscode.commands.registerCommand('extension.instantCommitStates', _instantCommitStates)
+	const instantCommitStates = vscode.commands.registerCommand('extension.instantCommitStates', safely(_instantCommitStates))
 	context.subscriptions.push(instantCommitStates)
 
-	const instantCommitGroups = vscode.commands.registerCommand('extension.instantCommitGroups', _instantCommitGroups)
+	const instantCommitGroups = vscode.commands.registerCommand('extension.instantCommitGroups', safely(_instantCommitGroups))
 	context.subscriptions.push(instantCommitGroups)
 }

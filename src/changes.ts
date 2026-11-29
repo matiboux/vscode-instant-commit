@@ -147,7 +147,7 @@ export function generateMessage(fileChanges: FileChange[])
 		}
 
 		// Update common letter
-		if (commonStatus && commonStatus !== fileChange.status)
+		if (commonStatus !== undefined && statusToString(commonStatus) !== statusToString(fileChange.status))
 		{
 			commonStatus = undefined
 		}

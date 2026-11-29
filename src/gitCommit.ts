@@ -31,7 +31,7 @@ async function runGitWithPaths(rootPath: string, args: string[], paths: string[]
 // Files picked from the index are committed as staged, files picked from
 // the working tree are committed as they are on disk.
 // This works on a temporary copy of the index, like `git commit --only` does.
-export async function commitOnly(rootPath: string, fileChanges: FileChange[])
+export async function commitOnly(rootPath: string, fileChanges: FileChange[], formatMessage: (message: string) => string = message => message)
 {
 	const pickedPaths = new Set(fileChanges.map(fileChange => fileChange.relativePath))
 	const workingTreePaths =
@@ -72,7 +72,7 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[])
 		// Stage the picked working tree changes, in the temporary index only
 		await runGitWithPaths(rootPath, ['add', '-A'], workingTreePaths, env)
 
-		const commitMessage = generateMessage(fileChanges)
+		const commitMessage = formatMessage(generateMessage(fileChanges))
 
 		await runGit(rootPath, ['commit', '-q', '-m', commitMessage], env)
 

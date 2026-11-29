@@ -3,7 +3,7 @@ import { inspect } from 'node:util'
 import * as vscode from 'vscode'
 
 import { type API as GitAPI, type Change as GitChange, type GitExtension, type Repository as GitRepository, Status as GitStatus } from './api/git'
-import { FileChange, generateMessage } from './changes'
+import { applyMessagePrefix, FileChange, generateMessage } from './changes'
 import type { GitSource } from './status'
 import { commitOnly } from './gitCommit'
 import { findSingleContaining } from './repositoryPath'
@@ -85,7 +85,13 @@ async function generateMessageStaged(repository: GitRepository)
 		(await repository.diffIndexWithHEAD())
 			.map(change => new FileChange(change, repository.rootUri.path, 'index'))
 
-	return generateMessage(fileChanges)
+	return withPrefix(generateMessage(fileChanges))
+}
+
+function withPrefix(message: string)
+{
+	const prefix = vscode.workspace.getConfiguration('instantCommit').get<string>('messagePrefix', '')
+	return applyMessagePrefix(message, prefix)
 }
 
 // Changes picked from the index are already staged: do not re-add them,
@@ -118,7 +124,7 @@ async function instantCommit(repository: GitRepository, fileChanges: FileChange[
 		const commitMessage =
 			mode === 'all'
 				? await instantCommitAll(repository, fileChanges)
-				: await commitOnly(repository.rootUri.fsPath, fileChanges)
+				: await commitOnly(repository.rootUri.fsPath, fileChanges, withPrefix)
 
 		log(`Committed:\n${commitMessage}`)
 		vscode.window.showInformationMessage(`Instant committed: ${commitMessage.split('\n', 1)[0]}`)

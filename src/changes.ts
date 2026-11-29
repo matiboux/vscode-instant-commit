@@ -102,3 +102,9 @@ export function generateMessage(fileChanges: FileChange[])
 
 	return lines.join('\n')
 }
+
+// Prepend a prefix to the commit title (the first line), e.g. a conventional commit type
+export function applyMessagePrefix(message: string, prefix: string)
+{
+	return prefix ? `${prefix}${message}` : message
+}

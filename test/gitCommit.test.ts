@@ -194,3 +194,16 @@ describe('instant commit of picked files only', () =>
 		expect(status()).toEqual(['?? x.txt'])
 	})
 })
+
+describe('message formatting', () =>
+{
+	test('the formatted message is the one committed', async () =>
+	{
+		write('a.txt', 'changed\n')
+
+		const message = await commitOnly(root, [fromWorkingTree('a.txt', Status.MODIFIED)], generated => `chore: ${generated}`)
+
+		expect(message).toBe('chore: Update a.txt')
+		expect(lastMessage()).toBe('chore: Update a.txt')
+	})
+})

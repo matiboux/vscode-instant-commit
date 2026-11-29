@@ -33,6 +33,16 @@
     "onCommand:instantCommit.groups"
   ],
   "contributes": {
+    "configuration": {
+      "title": "Instant Commit",
+      "properties": {
+        "instantCommit.messagePrefix": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Text prepended to the title of every generated commit message, e.g. `chore: `. Include the trailing space or separator yourself."
+        }
+      }
+    },
     "commands": [
       {
         "command": "instantCommit.explorer",

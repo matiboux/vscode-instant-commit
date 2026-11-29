@@ -1,5 +1,5 @@
 import { type Change as GitChange, Status } from '../src/api/git'
-import { FileChange, generateMessage } from '../src/changes'
+import { applyMessagePrefix, FileChange, generateMessage } from '../src/changes'
 
 const ROOT = '/repo'
 
@@ -115,5 +115,25 @@ describe('file change', () =>
 	test('a plain path is a working tree change', () =>
 	{
 		expect(new FileChange(`${ROOT}/a.ts`, ROOT).source).toBe('workingTree')
+	})
+})
+
+describe('message prefix', () =>
+{
+	test('is prepended to the title only', () =>
+	{
+		const message = generateMessage([
+			workingTree('src/a.ts', Status.MODIFIED),
+			workingTree('src/b.ts', Status.MODIFIED),
+		])
+		const lines = applyMessagePrefix(message, 'chore: ').split('\n')
+
+		expect(lines[0]).toBe('chore: Update 2 files from src/')
+		expect(lines.slice(1)).toEqual(message.split('\n').slice(1))
+	})
+
+	test('an empty prefix changes nothing', () =>
+	{
+		expect(applyMessagePrefix('Update a', '')).toBe('Update a')
 	})
 })

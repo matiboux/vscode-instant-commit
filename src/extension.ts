@@ -5,6 +5,7 @@ import { FileChange, generateMessage } from './changes'
 import type { GitSource } from './status'
 import { commitOnly } from './gitCommit'
 import { findSingleContaining } from './repositoryPath'
+import { popChange } from './selection'
 
 function getGitExtension(): GitAPI | undefined
 {
@@ -138,42 +139,8 @@ async function instantCommitFiles(repository: GitRepository, resourceUris: vscod
 		const resourceUri = resourceUris[index]
 		const sourceHint = sourceHints[index]
 
-		const popFrom = (changes: GitChange[], path: string) =>
-			{
-				const i = changes.findIndex(change => change.uri.path === path)
-				return i >= 0 ? changes.splice(i, 1)[0] : undefined
-			}
-
-		const popChange = (path: string): [GitChange, GitSource] | undefined =>
-			{
-				if (sourceHint === 'index')
-				{
-					// Selected in the staged group: commit what is staged, nothing more
-					const staged = popFrom(stagedFiles, path)
-					if (staged)
-					{
-						return [staged, 'index']
-					}
-
-					const changed = popFrom(changedFiles, path)
-					return changed ? [changed, 'workingTree'] : undefined
-				}
-
-				// Selected in the changes group or the explorer: commit the whole file
-				// from the working tree, which also covers its staged part.
-				const changed = popFrom(changedFiles, path)
-				if (changed)
-				{
-					popFrom(stagedFiles, path)
-					return [changed, 'workingTree']
-				}
-
-				const staged = popFrom(stagedFiles, path)
-				return staged ? [staged, 'index'] : undefined
-			}
-
 		const fullPath = resourceUri.path
-		const change = popChange(fullPath)
+		const change = popChange(stagedFiles, changedFiles, fullPath, sourceHint)
 		console.log(`Found change for ${fullPath}`, change)
 		if (change)
 		{

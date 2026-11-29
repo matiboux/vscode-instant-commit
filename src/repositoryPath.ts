@@ -1,4 +1,4 @@
-import * as path from 'path'
+import * as path from 'node:path'
 
 // Whether a path is the folder itself or located inside it.
 // A plain `startsWith` would wrongly match siblings sharing a prefix (`/a/repo-other` vs `/a/repo`).

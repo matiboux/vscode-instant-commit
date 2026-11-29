@@ -1,4 +1,4 @@
-import { inspect } from 'util'
+import { inspect } from 'node:util'
 
 import * as vscode from 'vscode'
 
@@ -23,9 +23,9 @@ const GIT_RESOURCE_GROUP_TYPE_INDEX = 1
 function getGitExtension(): GitAPI | undefined
 {
 	const vscodeGit = vscode.extensions.getExtension<GitExtension>("vscode.git")
-	const gitExtension = vscodeGit && vscodeGit.exports
+	const gitExtension = vscodeGit?.exports
 
-	const git = gitExtension && gitExtension.getAPI(1)
+	const git = gitExtension?.getAPI(1)
 	if (!git)
 	{
 		vscode.window.showErrorMessage('Unable to load Git Extension.')
@@ -173,7 +173,7 @@ async function instantCommitFiles(repository: GitRepository, resourceUris: vscod
 	await instantCommit(repository, fileChanges, 'only')
 }
 
-async function _instantCommitExplorer(focusedResourceUri: vscode.Uri, resourceUris: vscode.Uri[])
+async function _instantCommitExplorer(_focusedResourceUri: vscode.Uri, resourceUris: vscode.Uri[])
 {
 	const repository = getGitRepository(resourceUris)
 	if (!repository)

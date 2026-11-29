@@ -1,4 +1,4 @@
-import * as path from 'path'
+import * as path from 'node:path'
 
 import type { Change as GitChange, Status as GitStatus } from './api/git'
 import { ensureGitStatusSource, type GitSource, getGitSourceFromStatus, statusToString } from './status'

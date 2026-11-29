@@ -11,5 +11,10 @@
   "workspaceFolder": "/workdir",
   "overrideCommand": true,
   "postCreateCommand": "git config --global --add safe.directory /workdir",
-  "shutdownAction": "stopContainer"
+  "shutdownAction": "stopContainer",
+  "customizations": {
+    "vscode": {
+      "extensions": ["biomejs.biome", "editorconfig.editorconfig"]
+    }
+  }
 }

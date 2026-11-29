@@ -1,3 +1,5 @@
+import { inspect } from 'util'
+
 import * as vscode from 'vscode'
 
 import { type API as GitAPI, type Change as GitChange, type GitExtension, type Repository as GitRepository, Status as GitStatus } from './api/git'
@@ -6,6 +8,13 @@ import type { GitSource } from './status'
 import { commitOnly } from './gitCommit'
 import { findSingleContaining } from './repositoryPath'
 import { popChange } from './selection'
+
+const output = vscode.window.createOutputChannel('Instant Commit')
+
+function log(message: string, ...details: unknown[])
+{
+	output.appendLine([message, ...details.map(detail => inspect(detail, { depth: 3 }))].join(' '))
+}
 
 // The Git extension tags its resource states with their group type, but does not export the values.
 // This relies on an undocumented property, which may change: unknown values fall back to the working tree.
@@ -95,8 +104,6 @@ async function instantCommitAll(repository: GitRepository, fileChanges: FileChan
 	}
 
 	const commitMessage = await generateMessageStaged(repository)
-	console.log(`New message:\n${commitMessage}`)
-
 	await repository.commit(commitMessage)
 
 	return commitMessage
@@ -104,7 +111,7 @@ async function instantCommitAll(repository: GitRepository, fileChanges: FileChan
 
 async function instantCommit(repository: GitRepository, fileChanges: FileChange[], mode: 'all' | 'only')
 {
-	console.log(`File changes to commit (${mode}):`, fileChanges)
+	log(`File changes to commit (${mode}):`, fileChanges)
 
 	try
 	{
@@ -113,17 +120,18 @@ async function instantCommit(repository: GitRepository, fileChanges: FileChange[
 				? await instantCommitAll(repository, fileChanges)
 				: await commitOnly(repository.rootUri.fsPath, fileChanges)
 
+		log(`Committed:\n${commitMessage}`)
 		vscode.window.showInformationMessage(`Instant committed: ${commitMessage.split('\n', 1)[0]}`)
 
 		if (mode === 'only')
 		{
 			// The commit ran outside of the Git extension: refresh its view of the repository
-			await repository.status().catch(error => console.error('Unable to refresh the repository status:', error))
+			await repository.status().catch(error => log('Unable to refresh the repository status:', error))
 		}
 	}
 	catch (error)
 	{
-		console.error(error)
+		log('Error:', error)
 		const message = error instanceof Error ? error.message : String(error)
 		vscode.window.showErrorMessage(`Instant commit failed: ${message}`)
 	}
@@ -134,8 +142,8 @@ async function instantCommitFiles(repository: GitRepository, resourceUris: vscod
 	const stagedFiles = await repository.diffIndexWithHEAD()
 	const changedFiles = getWorkingTreeChanges(repository)
 
-	console.log(`Staged files (${stagedFiles.length}):`, stagedFiles)
-	console.log(`Changed files (${changedFiles.length}):`, changedFiles)
+	log(`Staged files (${stagedFiles.length}):`, stagedFiles)
+	log(`Changed files (${changedFiles.length}):`, changedFiles)
 
 	const fileChanges: FileChange[] = []
 	for (let index = 0; index < resourceUris.length; index++)
@@ -145,7 +153,7 @@ async function instantCommitFiles(repository: GitRepository, resourceUris: vscod
 
 		const fullPath = resourceUri.path
 		const change = popChange(stagedFiles, changedFiles, fullPath, sourceHint)
-		console.log(`Found change for ${fullPath}`, change)
+		log(`Found change for ${fullPath}`, change)
 		if (change)
 		{
 			fileChanges.push(new FileChange(change[0], repository.rootUri.path, change[1]))
@@ -208,8 +216,8 @@ async function _instantCommitGroups(...resourceGroups: vscode.SourceControlResou
 	const stagedFiles = await repository.diffIndexWithHEAD()
 	const changedFiles = getWorkingTreeChanges(repository)
 
-	console.log(`Staged files (${stagedFiles.length}):`, stagedFiles)
-	console.log(`Changed files (${changedFiles.length}):`, changedFiles)
+	log(`Staged files (${stagedFiles.length}):`, stagedFiles)
+	log(`Changed files (${changedFiles.length}):`, changedFiles)
 
 	const unknownRessourceGroupIds: string[] = []
 
@@ -237,7 +245,7 @@ async function _instantCommitGroups(...resourceGroups: vscode.SourceControlResou
 	{
 		if (unknownRessourceGroupIds.length > 0)
 		{
-			console.log('Unknown resource group ids:', unknownRessourceGroupIds)
+			log('Unknown resource group ids:', unknownRessourceGroupIds)
 			vscode.window.showErrorMessage(`Unknown resource group ids: '${unknownRessourceGroupIds.join('\', \'')}'`)
 			return
 		}
@@ -260,7 +268,7 @@ function safely<Args extends unknown[]>(command: (...args: Args) => Promise<void
 			}
 			catch (error)
 			{
-				console.error(error)
+				log('Error:', error)
 				const message = error instanceof Error ? error.message : String(error)
 				vscode.window.showErrorMessage(`Instant commit failed: ${message}`)
 			}
@@ -269,7 +277,8 @@ function safely<Args extends unknown[]>(command: (...args: Args) => Promise<void
 
 export function activate(context: vscode.ExtensionContext)
 {
-	console.log('Extension "instant-commit" is now active')
+	context.subscriptions.push(output)
+	log('Extension "instant-commit" is now active')
 
 	const instantCommitExplorer = vscode.commands.registerCommand('instantCommit.explorer', safely(_instantCommitExplorer))
 	context.subscriptions.push(instantCommitExplorer)

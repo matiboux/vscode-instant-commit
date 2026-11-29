@@ -73,7 +73,6 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[])
 		await runGitWithPaths(rootPath, ['add', '-A'], workingTreePaths, env)
 
 		const commitMessage = generateMessage(fileChanges)
-		console.log(`New message:\n${commitMessage}`)
 
 		await runGit(rootPath, ['commit', '-q', '-m', commitMessage], env)
 

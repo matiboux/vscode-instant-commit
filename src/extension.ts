@@ -7,6 +7,10 @@ import { commitOnly } from './gitCommit'
 import { findSingleContaining } from './repositoryPath'
 import { popChange } from './selection'
 
+// The Git extension tags its resource states with their group type, but does not export the values.
+// This relies on an undocumented property, which may change: unknown values fall back to the working tree.
+const GIT_RESOURCE_GROUP_TYPE_INDEX = 1
+
 function getGitExtension(): GitAPI | undefined
 {
 	const vscodeGit = vscode.extensions.getExtension<GitExtension>("vscode.git")
@@ -181,11 +185,10 @@ async function _instantCommitStates(...resourceStates: vscode.SourceControlResou
 		return
 	}
 
-	// The git extension tags its resource states with their group type (1 = index)
-	const sourceHints = resourceStates.map(resourceState =>
+		const sourceHints = resourceStates.map(resourceState =>
 		{
 			const groupType = (resourceState as { resourceGroupType?: number }).resourceGroupType
-			return groupType === undefined ? undefined : groupType === 1 ? 'index' : 'workingTree'
+			return groupType === undefined ? undefined : groupType === GIT_RESOURCE_GROUP_TYPE_INDEX ? 'index' : 'workingTree'
 		})
 
 	await instantCommitFiles(

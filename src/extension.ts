@@ -1,4 +1,8 @@
+import { execFile } from 'child_process'
+import * as fs from 'fs'
+import * as os from 'os'
 import * as path from 'path'
+import { promisify } from 'util'
 import * as vscode from 'vscode'
 
 import { API as GitAPI, Change as GitChange, GitExtension, Repository as GitRepository, Status as GitStatus } from './api/git'
@@ -234,12 +238,32 @@ async function generateMessageStaged(repository: GitRepository)
 	return generateMessage(fileChanges)
 }
 
-async function instantCommit(repository: GitRepository, fileChanges: FileChange[])
-{
-	console.log('File changes to commit:', fileChanges)
+const execFileAsync = promisify(execFile)
 
-	// Changes picked from the index are already staged: do not re-add them,
-	// or unstaged modifications of the same files would be committed too.
+async function runGit(repository: GitRepository, args: string[], env: NodeJS.ProcessEnv = {}): Promise<string>
+{
+	const { stdout } = await execFileAsync('git', args, {
+		cwd: repository.rootUri.fsPath,
+		env: { ...process.env, GIT_LITERAL_PATHSPECS: '1', ...env },
+		maxBuffer: 64 * 1024 * 1024,
+	})
+	return stdout
+}
+
+// Run a git command with path arguments, split in chunks to stay below command line limits
+async function runGitWithPaths(repository: GitRepository, args: string[], paths: string[], env: NodeJS.ProcessEnv = {})
+{
+	for (let i = 0; i < paths.length; i += 200)
+	{
+		await runGit(repository, [...args, '--', ...paths.slice(i, i + 200)], env)
+	}
+}
+
+// Commit everything that is staged, after staging the working tree changes that were picked.
+// Changes picked from the index are already staged: do not re-add them,
+// or unstaged modifications of the same files would be committed too.
+async function instantCommitAll(repository: GitRepository, fileChanges: FileChange[])
+{
 	const fileChangesPaths =
 		fileChanges
 			.filter(fileChange => fileChange.source === 'workingTree')
@@ -256,24 +280,80 @@ async function instantCommit(repository: GitRepository, fileChanges: FileChange[
 
 	await repository.commit(commitMessage)
 
-	vscode.window.showInformationMessage(`Instant committed: ${commitMessage.split('\n', 1)[0]}`)
+	return commitMessage
 }
 
-// Staged changes that are also part of the working tree selection are accepted:
-// adding the whole file to the index covers them.
-function removeCoveredStagedFiles(stagedFiles: GitChange[], fileChanges: FileChange[])
+// Commit only the picked files, leaving every other staged change staged.
+// Files picked from the index are committed as staged, files picked from
+// the working tree are committed as they are on disk.
+// This works on a temporary copy of the index, like `git commit --only` does.
+async function instantCommitOnly(repository: GitRepository, fileChanges: FileChange[])
 {
-	const workingTreePaths = new Set(
+	const pickedPaths = new Set(fileChanges.map(fileChange => fileChange.relativePath))
+	const workingTreePaths =
 		fileChanges
 			.filter(fileChange => fileChange.source === 'workingTree')
-			.map(fileChange => fileChange.path))
+			.map(fileChange => fileChange.relativePath)
 
-	for (let i = stagedFiles.length - 1; i >= 0; i--)
+	const indexPath = path.resolve(
+		repository.rootUri.fsPath,
+		(await runGit(repository, ['rev-parse', '--git-path', 'index'])).trim())
+	const tempIndexPath = path.join(
+		fs.mkdtempSync(path.join(os.tmpdir(), 'instant-commit-')), 'index')
+	const env = { GIT_INDEX_FILE: tempIndexPath }
+
+	try
 	{
-		if (workingTreePaths.has(stagedFiles[i].uri.path))
+		if (fs.existsSync(indexPath))
 		{
-			stagedFiles.splice(i, 1)
+			fs.copyFileSync(indexPath, tempIndexPath)
 		}
+
+		// Unstage every other staged file, in the temporary index only
+		const stagedPaths =
+			(await runGit(repository, ['diff', '--cached', '--name-only', '--no-renames', '-z']))
+				.split('\0')
+				.filter(stagedPath => stagedPath.length > 0)
+		const otherPaths = stagedPaths.filter(stagedPath => !pickedPaths.has(stagedPath))
+		await runGitWithPaths(repository, ['reset', '-q', 'HEAD'], otherPaths, env)
+
+		// Stage the picked working tree changes, in the temporary index only
+		await runGitWithPaths(repository, ['add', '-A'], workingTreePaths, env)
+
+		const commitMessage = generateMessage(fileChanges)
+		console.log(`New message:\n${commitMessage}`)
+
+		await runGit(repository, ['commit', '-q', '-m', commitMessage], env)
+
+		// Bring the real index up to date with what has just been committed
+		await runGitWithPaths(repository, ['add', '-A'], workingTreePaths)
+
+		return commitMessage
+	}
+	finally
+	{
+		fs.rmSync(path.dirname(tempIndexPath), { recursive: true, force: true })
+	}
+}
+
+async function instantCommit(repository: GitRepository, fileChanges: FileChange[], mode: 'all' | 'only')
+{
+	console.log(`File changes to commit (${mode}):`, fileChanges)
+
+	try
+	{
+		const commitMessage =
+			mode === 'all'
+				? await instantCommitAll(repository, fileChanges)
+				: await instantCommitOnly(repository, fileChanges)
+
+		vscode.window.showInformationMessage(`Instant committed: ${commitMessage.split('\n', 1)[0]}`)
+	}
+	catch (error)
+	{
+		console.error(error)
+		const message = error instanceof Error ? error.message : String(error)
+		vscode.window.showErrorMessage(`Instant commit failed: ${message}`)
 	}
 }
 
@@ -344,17 +424,7 @@ async function instantCommitFiles(repository: GitRepository, resourceUris: vscod
 		return
 	}
 
-	removeCoveredStagedFiles(stagedFiles, fileChanges)
-	if (stagedFiles.length > 0)
-	{
-		console.log('Leftover staged files:', stagedFiles)
-		vscode.window.showErrorMessage(
-			'Please clean up your staged files before instant committing: '
-			+ stagedFiles.map(stagedFile => path.relative(repository.rootUri.path, stagedFile.uri.path)).join(', '))
-		return
-	}
-
-	instantCommit(repository, fileChanges)
+	instantCommit(repository, fileChanges, 'only')
 }
 
 async function _instantCommitExplorer(focusedResourceUri: vscode.Uri, resourceUris: vscode.Uri[])
@@ -442,17 +512,7 @@ async function _instantCommitGroups(...resourceGroups: vscode.SourceControlResou
 		return
 	}
 
-	removeCoveredStagedFiles(stagedFiles, fileChanges)
-	if (stagedFiles.length > 0)
-	{
-		console.log('Leftover staged files:', stagedFiles)
-		vscode.window.showErrorMessage(
-			'Please clean up your staged files before instant committing: '
-			+ stagedFiles.map(stagedFile => path.relative(repository.rootUri.path, stagedFile.uri.path)).join(', '))
-		return
-	}
-
-	instantCommit(repository, fileChanges)
+	instantCommit(repository, fileChanges, 'all')
 }
 
 export function activate(context: vscode.ExtensionContext)

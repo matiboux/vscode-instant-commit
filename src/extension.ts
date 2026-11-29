@@ -4,6 +4,7 @@ import { type API as GitAPI, type Change as GitChange, type GitExtension, type R
 import { FileChange, generateMessage } from './changes'
 import type { GitSource } from './status'
 import { commitOnly } from './gitCommit'
+import { findDeepestContaining } from './repositoryPath'
 
 function getGitExtension(): GitAPI | undefined
 {
@@ -39,8 +40,7 @@ function getGitRepository(resourceUri?: vscode.Uri): GitRepository | undefined
 		return git.repositories[0]
 	}
 
-	return git.repositories.find(repository =>
-		resourceUri.fsPath.startsWith(repository.rootUri.fsPath))
+	return findDeepestContaining(git.repositories, repository => repository.rootUri.fsPath, resourceUri.fsPath)
 }
 
 function getWorkingTreeChanges(repository: GitRepository): GitChange[]

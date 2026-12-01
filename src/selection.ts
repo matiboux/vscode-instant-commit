@@ -38,3 +38,32 @@ export function popChange(stagedChanges: GitChange[], workingTreeChanges: GitCha
 	const staged = popFrom(stagedChanges, path)
 	return staged ? [staged, 'index'] : undefined
 }
+
+// Find the changes to commit for a selected path, which may be a file or a folder.
+// A folder stands for every change under it, including deleted files, which no longer exist on disk.
+// A path without any change gives an empty list.
+export function popChanges(stagedChanges: GitChange[], workingTreeChanges: GitChange[], path: string, sourceHint?: GitSource): PickedChange[]
+{
+	const exact = popChange(stagedChanges, workingTreeChanges, path, sourceHint)
+	if (exact)
+	{
+		return [exact]
+	}
+
+	const prefix = path.endsWith('/') ? path : `${path}/`
+	const picked: PickedChange[] = []
+	for (const candidate of [...stagedChanges, ...workingTreeChanges])
+	{
+		if (!candidate.uri.path.startsWith(prefix))
+		{
+			continue
+		}
+
+		const change = popChange(stagedChanges, workingTreeChanges, candidate.uri.path, sourceHint)
+		if (change)
+		{
+			picked.push(change)
+		}
+	}
+	return picked
+}

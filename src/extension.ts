@@ -7,7 +7,7 @@ import { applyMessagePrefix, FileChange, generateMessage } from './changes'
 import type { GitSource } from './status'
 import { commitOnly, getHead, NothingToCommitError, undoCommit } from './gitCommit'
 import { findSingleContaining } from './repositoryPath'
-import { popChange } from './selection'
+import { popChanges } from './selection'
 
 const output = vscode.window.createOutputChannel('Instant Commit')
 
@@ -218,11 +218,11 @@ async function instantCommitFiles(repository: GitRepository, resourceUris: vscod
 		const sourceHint = sourceHints[index]
 
 		const fullPath = resourceUri.path
-		const change = popChange(stagedFiles, changedFiles, fullPath, sourceHint)
-		log(`Found change for ${fullPath}`, change)
-		if (change)
+		const changes = popChanges(stagedFiles, changedFiles, fullPath, sourceHint)
+		log(`Found ${changes.length} change(s) for ${fullPath}`, changes)
+		if (changes.length > 0)
 		{
-			fileChanges.push(new FileChange(change[0], repository.rootUri.path, change[1]))
+			fileChanges.push(...changes.map(([change, source]) => new FileChange(change, repository.rootUri.path, source)))
 		}
 		else
 		{

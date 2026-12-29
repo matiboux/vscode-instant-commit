@@ -117,6 +117,19 @@ describe('"Untracked Changes", shown with `git.untrackedChanges: separate`', () 
 
 	afterEach(() => workspace.dispose())
 
+	test('commits the untracked files, leaving the other changes, staged or not', async () =>
+	{
+		workspace.write('src/staged.ts')
+		workspace.stage('src/staged.ts')
+		workspace.edit('src/a.ts')
+		workspace.write('src/new.ts')
+
+		await workspace.commitGroups('untracked')
+
+		expect(workspace.message()).toBe('Add src/new.ts')
+		expect(workspace.status()).toEqual([' M src/a.ts', 'A  src/staged.ts'])
+	})
+
 	test('a row of the group', async () =>
 	{
 		workspace.write('src/new.ts')

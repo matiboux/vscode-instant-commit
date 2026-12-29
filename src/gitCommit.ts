@@ -4,7 +4,8 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { promisify } from 'node:util'
 
-import { type FileChange, generateMessage } from './changes'
+import type { FileChange } from './changes'
+import { generateMessage, parseNameStatus } from './message'
 
 const execFileAsync = promisify(execFile)
 
@@ -25,6 +26,12 @@ async function runGitWithPaths(rootPath: string, args: string[], paths: string[]
 	{
 		await runGit(rootPath, [...args, '--', ...paths.slice(i, i + 200)], env)
 	}
+}
+
+// What committing the index would change
+export async function getStagedChanges(rootPath: string, env: NodeJS.ProcessEnv = {})
+{
+	return parseNameStatus(await runGit(rootPath, ['diff', '--cached', '--name-status', '-z', '--find-renames'], env))
 }
 
 export class NothingToCommitError extends Error
@@ -123,13 +130,13 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[], re
 
 		// Picked files without any change (or folders without any change inside)
 		// would make `git commit` fail: say so before asking for a message.
-		const stagedChanges = await runGit(rootPath, ['diff', '--cached', '--name-only', '-z'], env)
+		const stagedChanges = await getStagedChanges(rootPath, env)
 		if (stagedChanges.length === 0)
 		{
 			throw new NothingToCommitError()
 		}
 
-		const commitMessage = await refineMessage(generateMessage(fileChanges))
+		const commitMessage = await refineMessage(generateMessage(stagedChanges))
 		if (commitMessage === undefined)
 		{
 			return undefined

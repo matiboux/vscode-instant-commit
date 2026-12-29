@@ -78,3 +78,13 @@ test('a file without changes is reported, and nothing is committed', async () =>
 	expect(ui.notifications).toEqual(['Nothing to commit: the selected files have no changes.'])
 	expect(workspace.git('log', '-1', '--format=%s').trim()).toBe('initial')
 })
+
+test('a file without changes is left out of the message', async () =>
+{
+	const { workspace } = env
+	workspace.edit('src/a.ts')
+
+	await workspace.commitInExplorer('src/a.ts', 'src/b.ts')
+
+	expect(workspace.message()).toBe('Update src/a.ts')
+})

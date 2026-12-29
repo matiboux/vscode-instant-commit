@@ -200,6 +200,27 @@ describe('instant commit of picked files only', () =>
 		expect(status()).toEqual([' M b.txt'])
 	})
 
+	test('an intent-to-add rename is committed with the removal of the old path', async () =>
+	{
+		fs.renameSync(path.join(root, 'a.txt'), path.join(root, 'moved.txt'))
+		git('add', '-N', 'moved.txt')
+		const rename = new FileChange(
+			{
+				uri: { path: path.join(root, 'moved.txt') },
+				originalUri: { path: path.join(root, 'a.txt') },
+				status: Status.INTENT_TO_RENAME,
+			} as unknown as GitChange,
+			root,
+			'workingTree',
+		)
+
+		await commitOnly(root, [rename])
+
+		expect(lastMessage()).toBe('Rename moved.txt')
+		expect(git('ls-tree', '--name-only', 'HEAD').split('\n').filter(Boolean)).toEqual(['b.txt', 'c.txt', 'moved.txt'])
+		expect(status()).toEqual([])
+	})
+
 	test('the commit message describes only the picked files', async () =>
 	{
 		write('a.txt', 'changed\n')

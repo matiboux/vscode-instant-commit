@@ -120,7 +120,10 @@ async function instantCommitAll(repository: GitRepository, fileChanges: FileChan
 		fileChanges
 			.filter(fileChange => fileChange.source === 'workingTree')
 			.filter(fileChange => fileChange.status !== GitStatus.INDEX_DELETED)
-			.map(fileChange => fileChange.path)
+			.flatMap(fileChange =>
+				fileChange.unstagedOriginalPath !== undefined
+					? [fileChange.unstagedOriginalPath, fileChange.path]
+					: [fileChange.path])
 
 	if (fileChangesPaths.length > 0)
 	{

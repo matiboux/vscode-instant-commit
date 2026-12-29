@@ -62,6 +62,7 @@ export function statusToString(status: GitStatus | undefined)
 		case GitStatus.DELETED:
 			return 'Delete'
 		case GitStatus.INDEX_RENAMED:
+		case GitStatus.INTENT_TO_RENAME:
 			return 'Rename'
 		case GitStatus.INDEX_COPIED:
 			return 'Copy'

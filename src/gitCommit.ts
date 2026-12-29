@@ -78,7 +78,10 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[], re
 	const workingTreePaths =
 		fileChanges
 			.filter(fileChange => fileChange.source === 'workingTree')
-			.map(fileChange => fileChange.relativePath)
+			.flatMap(fileChange =>
+				fileChange.unstagedOriginalPath !== undefined && fileChange.renameOriginalRelativePath !== undefined
+					? [fileChange.renameOriginalRelativePath, fileChange.relativePath]
+					: [fileChange.relativePath])
 
 	const indexPath = path.resolve(
 		rootPath,

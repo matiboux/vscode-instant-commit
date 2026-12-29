@@ -3,10 +3,10 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 
-import { type Change as GitChange, Status } from '../src/api/git'
-import { FileChange } from '../src/changes'
-import { commitOnly, getHead, NothingToCommitError, undoCommit } from '../src/gitCommit'
-import { popChanges, popSelections } from '../src/selection'
+import { type Change as GitChange, Status } from '../../src/api/git'
+import { FileChange } from '../../src/changes'
+import { commitOnly, getHead, NothingToCommitError, undoCommit } from '../../src/gitCommit'
+import { popChanges, popSelections } from '../../src/selection'
 
 let root: string
 

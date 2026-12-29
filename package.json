@@ -118,6 +118,9 @@
     "roots": [
       "<rootDir>/test"
     ],
+    "moduleNameMapper": {
+      "^vscode$": "<rootDir>/test/support/vscode.ts"
+    },
     "transform": {
       "^.+\\.ts$": [
         "ts-jest",

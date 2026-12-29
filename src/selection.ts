@@ -127,3 +127,36 @@ export function popSelections(stagedChanges: GitChange[], workingTreeChanges: Gi
 
 	return { picked, unmatched }
 }
+
+// Find the changes listed by the selected group headers of the Source Control view.
+// `unknown` lists the ids of the groups that are not supported.
+export function pickGroups(stagedChanges: GitChange[], workingTreeChanges: GitChange[], groupIds: string[])
+{
+	const picked = new Map<GitChange, GitSource>()
+	const unknown: string[] = []
+
+	const pick = (changes: GitChange[], source: GitSource) =>
+	{
+		for (const change of changes)
+		{
+			picked.set(change, source)
+		}
+	}
+
+	for (const groupId of groupIds)
+	{
+		switch (groupId)
+		{
+			case 'index':
+				pick(stagedChanges, 'index')
+				break
+			case 'workingTree':
+				pick(workingTreeChanges, 'workingTree')
+				break
+			default:
+				unknown.push(groupId)
+		}
+	}
+
+	return { picked: [...picked], unknown }
+}

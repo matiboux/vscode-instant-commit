@@ -1,5 +1,5 @@
-import type { Change as GitChange } from '../src/api/git'
-import { popChange, popChanges, popSelections } from '../src/selection'
+import type { Change as GitChange } from '../../src/api/git'
+import { popChange, popChanges, popSelections } from '../../src/selection'
 
 function change(path: string)
 {

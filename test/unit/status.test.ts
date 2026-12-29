@@ -1,5 +1,5 @@
-import { Status } from '../src/api/git'
-import { ensureGitStatusSource, getGitSourceFromStatus, statusToString } from '../src/status'
+import { Status } from '../../src/api/git'
+import { ensureGitStatusSource, getGitSourceFromStatus, statusToString } from '../../src/status'
 
 describe('getGitSourceFromStatus', () =>
 {

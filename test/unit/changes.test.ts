@@ -1,5 +1,5 @@
-import { type Change as GitChange, Status } from '../src/api/git'
-import { applyMessagePrefix, FileChange, generateMessage } from '../src/changes'
+import { type Change as GitChange, Status } from '../../src/api/git'
+import { applyMessagePrefix, FileChange, generateMessage } from '../../src/changes'
 
 const ROOT = '/repo'
 

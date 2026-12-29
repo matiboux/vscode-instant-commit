@@ -8,6 +8,7 @@ export class FileChange
 	path: string
 	relativePath: string
 	originalRelativePath: string | undefined
+	renameOriginalRelativePath: string | undefined
 	status: GitStatus | undefined
 	change: GitChange | undefined
 	source: GitSource
@@ -27,7 +28,7 @@ export class FileChange
 			this.path = change.uri.path
 			this.source = typeof status === 'string' ? status : getGitSourceFromStatus(change.status)
 			this.status =
-				typeof status === 'string'
+				typeof status === 'string' && change.status !== GitStatus.INDEX_RENAMED
 					? ensureGitStatusSource(change.status, status)
 					: change.status
 			this.change = change
@@ -40,6 +41,13 @@ export class FileChange
 			originalPath === undefined
 				? undefined
 				: path.relative(rootPath, originalPath).replace(/\\/g, '/')
+		this.renameOriginalRelativePath =
+			typeof change !== 'string'
+			&& (change.status === GitStatus.INDEX_RENAMED
+				|| (change.status === GitStatus.DELETED && change.renameUri?.path === change.uri.path))
+			&& this.originalRelativePath !== this.relativePath
+				? this.originalRelativePath
+				: undefined
 	}
 
 	// A staged rename that changes the folder of the file
@@ -106,7 +114,9 @@ export function generateMessage(fileChanges: FileChange[])
 		lines.push(
 			fileChange.isMove
 				? `Move ${fileChange.originalRelativePath} to ${fileChange.relativePath}`
-				: `${fileChange.action} ${fileChange.relativePath}`)
+				: fileChange.status === GitStatus.DELETED && fileChange.renameOriginalRelativePath !== undefined
+					? `Delete ${fileChange.renameOriginalRelativePath}`
+					: `${fileChange.action} ${fileChange.relativePath}`)
 	}
 
 	if (fileChanges.length > 1)

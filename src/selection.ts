@@ -1,4 +1,4 @@
-import type { Change as GitChange } from './api/git'
+import { type Change as GitChange, Status as GitStatus } from './api/git'
 import type { GitSource } from './status'
 
 export type PickedChange = [GitChange, GitSource]
@@ -31,7 +31,24 @@ export function popChange(stagedChanges: GitChange[], workingTreeChanges: GitCha
 	const changed = popFrom(workingTreeChanges, path)
 	if (changed)
 	{
-		popFrom(stagedChanges, path)
+		const staged = popFrom(stagedChanges, path)
+		// Keep the old path of a staged rename when committing destination edits.
+		// The source still determines whether to take the index or working tree contents.
+		if (staged?.status === GitStatus.INDEX_RENAMED)
+		{
+			if (changed.status === GitStatus.DELETED)
+			{
+				// Deleting the destination after staging a rename means the original
+				// is deleted overall, not renamed. Keep both paths for the commit.
+				return [{
+					uri: changed.uri,
+					originalUri: staged.originalUri,
+					renameUri: staged.uri,
+					status: GitStatus.DELETED,
+				}, 'workingTree']
+			}
+			return [staged, 'workingTree']
+		}
 		return [changed, 'workingTree']
 	}
 

@@ -205,6 +205,9 @@ async function instantCommit(repository: GitRepository, fileChanges: FileChange[
 
 async function instantCommitFiles(repository: GitRepository, resourceUris: vscode.Uri[], sourceHints: (GitSource | undefined)[] = [])
 {
+	// Refresh the working-tree snapshot before combining it with the staged diff.
+	// Otherwise a recently staged rename may also appear as a stale add/delete pair.
+	await repository.status()
 	const stagedFiles = await repository.diffIndexWithHEAD()
 	const changedFiles = getWorkingTreeChanges(repository)
 

@@ -6,6 +6,8 @@ const env = useWorkspace()
 
 beforeEach(() =>
 {
+	env.workspace.write('.gitignore', '*.log\n')
+	env.workspace.stage('.gitignore')
 	env.workspace.commitFiles('README.md', 'src/a.ts', 'src/b.ts', 'src/c.ts')
 })
 
@@ -87,4 +89,26 @@ test('a file without changes is left out of the message', async () =>
 	await workspace.commitInExplorer('src/a.ts', 'src/b.ts')
 
 	expect(workspace.message()).toBe('Update src/a.ts')
+})
+
+test('an ignored file is left out of the commit', async () =>
+{
+	const { workspace } = env
+	workspace.edit('src/a.ts')
+	workspace.write('src/debug.log')
+
+	await workspace.commitInExplorer('src/a.ts', 'src/debug.log')
+
+	expect(workspace.message()).toBe('Update src/a.ts')
+})
+
+test('only an ignored file is nothing to commit', async () =>
+{
+	const { workspace } = env
+	workspace.write('src/debug.log')
+
+	await workspace.commitInExplorer('src/debug.log')
+
+	expect(ui.errors).toEqual([])
+	expect(ui.notifications).toEqual(['Nothing to commit: the selected files have no changes.'])
 })

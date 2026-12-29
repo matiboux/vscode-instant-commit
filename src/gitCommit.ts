@@ -72,6 +72,16 @@ export async function undoCommit(rootPath: string, expectedHead: string)
 // Adjust the generated message before committing, or return undefined to cancel
 export type MessageRefiner = (message: string) => string | undefined | Promise<string | undefined>
 
+// A selected path that no change was found for may still hold some, but staging it
+// blindly fails when it is ignored: keep it only if Git reports something there.
+async function withoutUnstageablePaths(rootPath: string, fileChanges: FileChange[])
+{
+	const kept = await Promise.all(fileChanges.map(async fileChange =>
+		fileChange.change !== undefined
+		|| (await runGit(rootPath, ['status', '--porcelain', '--', fileChange.relativePath || '.'])).length > 0))
+	return fileChanges.filter((_, index) => kept[index])
+}
+
 // Commit only the picked files, leaving every other staged change staged.
 // Files picked from the index are committed as staged, files picked from
 // the working tree are committed as they are on disk.
@@ -83,7 +93,7 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[], re
 			? [fileChange.relativePath, fileChange.renameOriginalRelativePath]
 			: [fileChange.relativePath]))
 	const workingTreePaths =
-		fileChanges
+		(await withoutUnstageablePaths(rootPath, fileChanges))
 			.filter(fileChange => fileChange.source === 'workingTree')
 			.flatMap(fileChange =>
 				fileChange.unstagedOriginalPath !== undefined && fileChange.renameOriginalRelativePath !== undefined

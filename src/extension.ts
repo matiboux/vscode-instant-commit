@@ -7,7 +7,7 @@ import { applyMessagePrefix, FileChange, generateMessage } from './changes'
 import type { GitSource } from './status'
 import { commitOnly, getHead, NothingToCommitError, undoCommit } from './gitCommit'
 import { findSingleContaining } from './repositoryPath'
-import { popSelections } from './selection'
+import { pickGroups, popSelections } from './selection'
 
 const output = vscode.window.createOutputChannel('Instant Commit')
 
@@ -249,6 +249,17 @@ async function _instantCommitExplorer(_focusedResourceUri: vscode.Uri, resourceU
 	await instantCommitFiles(repository, resourceUris)
 }
 
+// Which group of the Source Control view a row belongs to
+function getSourceHint(resourceState: vscode.SourceControlResourceState): GitSource | undefined
+{
+	const groupType = (resourceState as { resourceGroupType?: number }).resourceGroupType
+	if (groupType === undefined)
+	{
+		return undefined
+	}
+	return groupType === GIT_RESOURCE_GROUP_TYPE_INDEX ? 'index' : 'workingTree'
+}
+
 async function _instantCommitStates(...resourceStates: vscode.SourceControlResourceState[])
 {
 	const repository = getGitRepository(resourceStates.map(resourceState => resourceState.resourceUri))
@@ -257,16 +268,10 @@ async function _instantCommitStates(...resourceStates: vscode.SourceControlResou
 		return
 	}
 
-		const sourceHints = resourceStates.map(resourceState =>
-		{
-			const groupType = (resourceState as { resourceGroupType?: number }).resourceGroupType
-			return groupType === undefined ? undefined : groupType === GIT_RESOURCE_GROUP_TYPE_INDEX ? 'index' : 'workingTree'
-		})
-
 	await instantCommitFiles(
 		repository,
 		resourceStates.map(resourceState => resourceState.resourceUri),
-		sourceHints as (GitSource | undefined)[])
+		resourceStates.map(getSourceHint))
 }
 
 async function _instantCommitGroups(...resourceGroups: vscode.SourceControlResourceGroup[])
@@ -283,34 +288,15 @@ async function _instantCommitGroups(...resourceGroups: vscode.SourceControlResou
 	log(`Staged files (${stagedFiles.length}):`, stagedFiles)
 	log(`Changed files (${changedFiles.length}):`, changedFiles)
 
-	const unknownRessourceGroupIds: string[] = []
-
-	const fileChanges: FileChange[] = []
-	for (const resourceGroup of resourceGroups)
-	{
-		if (resourceGroup.id === 'index')
-		{
-			fileChanges.push(...stagedFiles.map(stagedFile => new FileChange(stagedFile, repository.rootUri.path, 'index')))
-			stagedFiles.splice(0, stagedFiles.length)
-		}
-		else if (resourceGroup.id === 'workingTree')
-		{
-			fileChanges.push(...changedFiles.map(changedFile => new FileChange(changedFile, repository.rootUri.path, 'workingTree')))
-			changedFiles.splice(0, changedFiles.length)
-		}
-		else
-		{
-			// Unknown resource group id
-			unknownRessourceGroupIds.push(resourceGroup.id)
-		}
-	}
+	const { picked, unknown } = pickGroups(stagedFiles, changedFiles, resourceGroups.map(resourceGroup => resourceGroup.id))
+	const fileChanges = picked.map(([change, source]) => new FileChange(change, repository.rootUri.path, source))
 
 	if (fileChanges.length <= 0)
 	{
-		if (unknownRessourceGroupIds.length > 0)
+		if (unknown.length > 0)
 		{
-			log('Unknown resource group ids:', unknownRessourceGroupIds)
-			vscode.window.showErrorMessage(`Unknown resource group ids: '${unknownRessourceGroupIds.join('\', \'')}'`)
+			log('Unknown resource group ids:', unknown)
+			vscode.window.showErrorMessage(`Unknown resource group ids: '${unknown.join('\', \'')}'`)
 			return
 		}
 

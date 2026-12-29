@@ -330,4 +330,8 @@ export function activate(context: vscode.ExtensionContext)
 
 	const instantCommitGroups = vscode.commands.registerCommand('instantCommit.groups', safely(_instantCommitGroups))
 	context.subscriptions.push(instantCommitGroups)
+
+	// Same action on the "Changes" header, under a title saying that staged changes are included
+	const instantCommitAllChanges = vscode.commands.registerCommand('instantCommit.allChanges', safely(_instantCommitGroups))
+	context.subscriptions.push(instantCommitAllChanges)
 }

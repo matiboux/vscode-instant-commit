@@ -54,6 +54,12 @@ describe('"Staged Changes"', () =>
 
 describe('"Changes"', () =>
 {
+	test('its menu entry says that all changes are committed', () =>
+	{
+		expect(env.workspace.groupMenuEntry('workingTree').title).toBe('Instant Commit All Changes')
+		expect(env.workspace.groupMenuEntry('index').title).toBe('Instant Commit')
+	})
+
 	test('adds and commits every change', async () =>
 	{
 		const { workspace } = env

@@ -1,4 +1,4 @@
-import { findDeepestContaining, findSingleContaining, isPathInside } from '../src/repositoryPath'
+import { findDeepestContaining, findSingleContaining, isPathInside } from '../../src/repositoryPath'
 
 describe('isPathInside', () =>
 {

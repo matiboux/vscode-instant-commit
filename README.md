@@ -24,7 +24,8 @@ The message is generated from the committed files:
 - Several files: a title such as `Update 3 files from src/`, followed by one line per file
 
 Instant committing individual files or folders commits only those files and leaves your other staged changes staged.
-Instant committing a group commits everything in it.
+Instant committing the Staged Changes group commits what is staged.
+**Instant Commit All Changes**, on the Changes group, commits all your changes, including the staged ones.
 
 
 ## Settings

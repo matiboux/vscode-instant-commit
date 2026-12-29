@@ -30,7 +30,8 @@
   "activationEvents": [
     "onCommand:instantCommit.explorer",
     "onCommand:instantCommit.states",
-    "onCommand:instantCommit.groups"
+    "onCommand:instantCommit.groups",
+    "onCommand:instantCommit.allChanges"
   ],
   "contributes": {
     "configuration": {
@@ -60,6 +61,10 @@
       {
         "command": "instantCommit.groups",
         "title": "Instant Commit"
+      },
+      {
+        "command": "instantCommit.allChanges",
+        "title": "Instant Commit All Changes"
       }
     ],
     "menus": {
@@ -84,7 +89,19 @@
       "scm/resourceGroup/context": [
         {
           "command": "instantCommit.groups",
+          "when": "scmResourceGroup != workingTree",
           "group": "zz_instantcommit@99"
+        },
+        {
+          "command": "instantCommit.allChanges",
+          "when": "scmResourceGroup == workingTree",
+          "group": "zz_instantcommit@99"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "instantCommit.allChanges",
+          "when": "false"
         }
       ]
     }

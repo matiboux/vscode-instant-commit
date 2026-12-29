@@ -20,6 +20,15 @@ export interface Row
 	resourceGroupType: number
 }
 
+const { contributes } = JSON.parse(fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')) as
+{
+	contributes:
+	{
+		commands: { command: string, title: string }[]
+		menus: { 'scm/resourceGroup/context': { command: string, when: string }[] }
+	}
+}
+
 // Distinct contents, long enough for Git to tell apart the files it compares to detect renames
 export function contentOf(name: string)
 {
@@ -170,11 +179,28 @@ export class Workspace
 		await this.run('instantCommit.states', ...selections.flat())
 	}
 
+	// The entry VS Code shows in the menu of a group header, as declared in package.json
+	groupMenuEntry(group: Group)
+	{
+		const entry = contributes.menus['scm/resourceGroup/context'].find(({ when }) =>
+		{
+			const [, operator, value] = when.split(' ')
+			return (value === group) === (operator === '==')
+		})
+		const command = contributes.commands.find(({ command }) => command === entry?.command)
+		if (!command)
+		{
+			throw new Error(`No menu entry on the header of the ${group} group`)
+		}
+		return command
+	}
+
 	// On the header of one or more groups of the Source Control view
 	async commitGroups(...groups: Group[])
 	{
 		const resourceGroups = groups.map(id => ({ id, resourceStates: this.rowsOf(id) }))
-		await this.run('instantCommit.groups', ...resourceGroups)
+		// The menu of the first header is the one right-clicked
+		await this.run(this.groupMenuEntry(groups[0]).command, ...resourceGroups)
 	}
 
 	// On files and folders selected in the file explorer

@@ -43,6 +43,20 @@ export class NothingToCommitError extends Error
 	}
 }
 
+// Git refuses a partial commit during a merge or a cherry-pick: committing with another
+// index would conclude the operation with only part of its changes.
+async function ensureNoOperationInProgress(rootPath: string)
+{
+	for (const [head, operation] of [['MERGE_HEAD', 'merge'], ['CHERRY_PICK_HEAD', 'cherry-pick']])
+	{
+		const inProgress = await runGit(rootPath, ['rev-parse', '--verify', '-q', head]).then(() => true, () => false)
+		if (inProgress)
+		{
+			throw new Error(`Selected files cannot be committed during a ${operation}. Commit the Staged Changes group to conclude it.`)
+		}
+	}
+}
+
 export async function getHead(rootPath: string)
 {
 	return (await runGit(rootPath, ['rev-parse', 'HEAD'])).trim()
@@ -88,6 +102,8 @@ async function withoutUnstageablePaths(rootPath: string, fileChanges: FileChange
 // This works on a temporary copy of the index, like `git commit --only` does.
 export async function commitOnly(rootPath: string, fileChanges: FileChange[], refineMessage: MessageRefiner = message => message)
 {
+	await ensureNoOperationInProgress(rootPath)
+
 	const pickedPaths = new Set(fileChanges.flatMap(fileChange =>
 		fileChange.renameOriginalRelativePath !== undefined
 			? [fileChange.relativePath, fileChange.renameOriginalRelativePath]

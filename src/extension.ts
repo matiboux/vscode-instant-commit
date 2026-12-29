@@ -294,7 +294,9 @@ async function _instantCommitGroups(...resourceGroups: vscode.SourceControlResou
 		return
 	}
 
-	await instantCommit(repository, fileChanges, 'all')
+	// The untracked files alone do not take the staged changes with them
+	const onlyUntracked = resourceGroups.every(resourceGroup => resourceGroup.id === 'untracked')
+	await instantCommit(repository, fileChanges, onlyUntracked ? 'only' : 'all')
 }
 
 // Commands are not awaited by VS Code: report unexpected errors instead of leaving them unhandled

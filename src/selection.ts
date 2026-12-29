@@ -153,6 +153,10 @@ export function pickGroups(stagedChanges: GitChange[], workingTreeChanges: GitCh
 			case 'workingTree':
 				pick(workingTreeChanges, 'workingTree')
 				break
+			// Shown apart from the other changes with `git.untrackedChanges: separate`
+			case 'untracked':
+				pick(workingTreeChanges.filter(change => change.status === GitStatus.UNTRACKED), 'workingTree')
+				break
 			default:
 				unknown.push(groupId)
 		}

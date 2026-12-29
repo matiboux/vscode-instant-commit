@@ -20,8 +20,10 @@ Only Git is officially supported for now as source control.
 
 The message is generated from the committed files:
 
-- One file: `Update src/a.ts`, `Add src/new.ts`, `Delete src/old.ts` or `Rename …`
-- Several files: a title such as `Update 3 files from src/`, followed by one line per file
+- One file: `Update src/a.ts`, `Add src/new.ts`, `Delete src/old.ts`, `Rename src/b.ts` or `Move src/a.ts to lib/a.ts`
+- Several files: a title such as `Update 3 files from src/` or `Move 2 files to lib/`, followed by one line per file
+
+The message describes what Git commits: selecting both the old and the new path of a moved file gives a move, staged or not. Selecting only one side commits only that addition or deletion.
 
 Instant committing individual files or folders commits only those files and leaves your other staged changes staged.
 Instant committing a group commits everything in it.

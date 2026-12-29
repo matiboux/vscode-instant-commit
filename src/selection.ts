@@ -69,7 +69,8 @@ export function popChanges(stagedChanges: GitChange[], workingTreeChanges: GitCh
 
 	const prefix = path.endsWith('/') ? path : `${path}/`
 	const picked: PickedChange[] = []
-	for (const candidate of [...stagedChanges, ...workingTreeChanges])
+	const candidates = sourceHint === 'index' ? [...stagedChanges] : [...stagedChanges, ...workingTreeChanges]
+	for (const candidate of candidates)
 	{
 		if (!candidate.uri.path.startsWith(prefix))
 		{
@@ -83,4 +84,35 @@ export function popChanges(stagedChanges: GitChange[], workingTreeChanges: GitCh
 		}
 	}
 	return picked
+}
+
+export interface Selection
+{
+	path: string
+	sourceHint?: GitSource
+}
+
+// Find the changes to commit for all the selected paths, each change at most once.
+// `unmatched` lists the selected paths that no change accounts for.
+export function popSelections(stagedChanges: GitChange[], workingTreeChanges: GitChange[], selections: Selection[])
+{
+	const picked: PickedChange[] = []
+	const unmatched: string[] = []
+
+	// Staged selections go last: a file also selected otherwise is committed whole
+	const ordered = [...selections].sort((a, b) => Number(a.sourceHint === 'index') - Number(b.sourceHint === 'index'))
+	for (const { path, sourceHint } of ordered)
+	{
+		const changes = popChanges(stagedChanges, workingTreeChanges, path, sourceHint)
+		picked.push(...changes)
+
+		const prefix = path.endsWith('/') ? path : `${path}/`
+		const isCovered = picked.some(([change]) => change.uri.path === path || change.uri.path.startsWith(prefix))
+		if (changes.length === 0 && !isCovered && !unmatched.includes(path))
+		{
+			unmatched.push(path)
+		}
+	}
+
+	return { picked, unmatched }
 }

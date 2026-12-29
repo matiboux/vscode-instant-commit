@@ -8,6 +8,7 @@ export class FileChange
 	path: string
 	relativePath: string
 	originalRelativePath: string | undefined
+	// Old path to commit along with the new one
 	renameOriginalRelativePath: string | undefined
 	status: GitStatus | undefined
 	change: GitChange | undefined
@@ -44,10 +45,17 @@ export class FileChange
 		this.renameOriginalRelativePath =
 			typeof change !== 'string'
 			&& (change.status === GitStatus.INDEX_RENAMED
+				|| change.status === GitStatus.INTENT_TO_RENAME
 				|| (change.status === GitStatus.DELETED && change.renameUri?.path === change.uri.path))
 			&& this.originalRelativePath !== this.relativePath
 				? this.originalRelativePath
 				: undefined
+	}
+
+	// Old path that still has to be staged: other renames have it removed from the index already
+	get unstagedOriginalPath()
+	{
+		return this.status === GitStatus.INTENT_TO_RENAME ? this.change?.originalUri.path : undefined
 	}
 
 	// A staged rename that changes the folder of the file

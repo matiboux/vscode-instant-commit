@@ -158,3 +158,19 @@ describe('several folders, and folders with files', () =>
 		expect(workspace.message()).toBe('Update modules/alpha/index.ts')
 	})
 })
+
+test('a folder with so many files that the message exceeds the command line limits', async () =>
+{
+	const { workspace } = env
+	const folder = `large/${'long-folder-name-'.repeat(8)}`
+	for (let i = 0; i < 1000; i++)
+	{
+		workspace.write(`${folder}/file-${i}.ts`, `${i}`)
+	}
+
+	await workspace.commitInExplorer('large')
+
+	expect(workspace.message().split('\n')[0]).toBe(`Add 1000 files from ${folder}/`)
+	expect(workspace.message().length).toBeGreaterThan(131072)
+	expect(workspace.status()).toEqual([])
+})

@@ -29,6 +29,8 @@ Instant committing individual files or folders commits only those files and leav
 Instant committing the Staged Changes group commits what is staged.
 **Instant Commit All Changes**, on the Changes group, commits all your changes, including the staged ones.
 
+During a merge or a cherry-pick, individual files and folders cannot be committed: commit a group to conclude it.
+
 
 ## Settings
 

@@ -9,6 +9,19 @@ function popFrom(changes: GitChange[], path: string)
 	return index >= 0 ? changes.splice(index, 1)[0] : undefined
 }
 
+// Whether a change touches something inside the folder. A rename also touches the
+// folder it comes from, which matters when the file was moved out of it.
+function isInFolder(change: GitChange, folderPath: string)
+{
+	const prefix = folderPath.endsWith('/') ? folderPath : `${folderPath}/`
+	// A deleted change with a `renameUri` is a staged rename whose destination was deleted
+	const isRename =
+		change.status === GitStatus.INDEX_RENAMED
+		|| (change.status === GitStatus.DELETED && change.renameUri !== undefined)
+	return change.uri.path.startsWith(prefix)
+		|| (isRename && change.originalUri.path.startsWith(prefix))
+}
+
 // Find the change to commit for a selected path, removing it from the given lists
 // so that it is not picked twice.
 // Selected in the staged group (`index` hint): commit what is staged, nothing more.
@@ -67,12 +80,11 @@ export function popChanges(stagedChanges: GitChange[], workingTreeChanges: GitCh
 		return [exact]
 	}
 
-	const prefix = path.endsWith('/') ? path : `${path}/`
 	const picked: PickedChange[] = []
 	const candidates = sourceHint === 'index' ? [...stagedChanges] : [...stagedChanges, ...workingTreeChanges]
 	for (const candidate of candidates)
 	{
-		if (!candidate.uri.path.startsWith(prefix))
+		if (!isInFolder(candidate, path))
 		{
 			continue
 		}
@@ -106,8 +118,7 @@ export function popSelections(stagedChanges: GitChange[], workingTreeChanges: Gi
 		const changes = popChanges(stagedChanges, workingTreeChanges, path, sourceHint)
 		picked.push(...changes)
 
-		const prefix = path.endsWith('/') ? path : `${path}/`
-		const isCovered = picked.some(([change]) => change.uri.path === path || change.uri.path.startsWith(prefix))
+		const isCovered = picked.some(([change]) => change.uri.path === path || isInFolder(change, path))
 		if (changes.length === 0 && !isCovered && !unmatched.includes(path))
 		{
 			unmatched.push(path)

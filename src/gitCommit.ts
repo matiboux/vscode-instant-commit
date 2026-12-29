@@ -19,12 +19,33 @@ export async function runGit(rootPath: string, args: string[], env: NodeJS.Proce
 	return stdout
 }
 
+// Keep command lines below the limit of Windows, the lowest one (32767 characters)
+const MAX_PATHS_LENGTH = 30000
+
+export function chunkPaths(paths: string[])
+{
+	const chunks: string[][] = []
+	let length = MAX_PATHS_LENGTH
+	for (const filePath of paths)
+	{
+		// Quotes and a space surround each argument
+		length += filePath.length + 3
+		if (length > MAX_PATHS_LENGTH)
+		{
+			chunks.push([])
+			length = filePath.length + 3
+		}
+		chunks[chunks.length - 1].push(filePath)
+	}
+	return chunks
+}
+
 // Run a git command with path arguments, split in chunks to stay below command line limits
 async function runGitWithPaths(rootPath: string, args: string[], paths: string[], env: NodeJS.ProcessEnv = {})
 {
-	for (let i = 0; i < paths.length; i += 200)
+	for (const chunk of chunkPaths(paths))
 	{
-		await runGit(rootPath, [...args, '--', ...paths.slice(i, i + 200)], env)
+		await runGit(rootPath, [...args, '--', ...chunk], env)
 	}
 }
 
@@ -168,7 +189,10 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[], re
 			return undefined
 		}
 
-		await runGit(rootPath, ['commit', '-q', '-m', commitMessage], env)
+		// A file, as a message listing many files would not fit on the command line
+		const messagePath = path.join(tempDir, 'message')
+		await fs.writeFile(messagePath, commitMessage)
+		await runGit(rootPath, ['commit', '-q', '-F', messagePath], env)
 
 		// Bring the real index up to date with what has just been committed
 		await runGitWithPaths(rootPath, ['add', '-A'], workingTreePaths)

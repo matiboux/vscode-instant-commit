@@ -5,7 +5,7 @@ import * as path from 'node:path'
 
 import { type Change as GitChange, Status } from '../../src/api/git'
 import { FileChange } from '../../src/changes'
-import { commitOnly, getHead, NothingToCommitError, undoCommit } from '../../src/gitCommit'
+import { chunkPaths, commitOnly, getHead, NothingToCommitError, undoCommit } from '../../src/gitCommit'
 import { popChanges, popSelections } from '../../src/selection'
 
 let root: string
@@ -481,4 +481,17 @@ describe('nothing to commit', () =>
 
 		expect(refine).not.toHaveBeenCalled()
 	})
+})
+
+test('paths are split to keep command lines short, however long they are', () =>
+{
+	const paths = Array.from({ length: 500 }, (_, i) => `${'folder/'.repeat(30)}${i}`)
+	const chunks = chunkPaths(paths)
+
+	expect(chunks.flat()).toEqual(paths)
+	for (const chunk of chunks)
+	{
+		expect(chunk.join('" "').length).toBeLessThan(32000)
+	}
+	expect(chunkPaths([])).toEqual([])
 })

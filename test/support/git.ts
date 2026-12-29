@@ -7,9 +7,15 @@ process.env.GIT_CONFIG_NOSYSTEM = '1'
 
 export function runGit(root: string, ...args: string[])
 {
+	return runGitWithInput(root, undefined, ...args)
+}
+
+export function runGitWithInput(root: string, input: string | undefined, ...args: string[])
+{
 	return execFileSync('git', args, {
 		cwd: root,
 		encoding: 'utf8',
+		input,
 		env: { ...process.env, GIT_LITERAL_PATHSPECS: '1' },
 	})
 }

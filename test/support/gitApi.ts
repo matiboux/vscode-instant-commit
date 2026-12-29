@@ -6,7 +6,7 @@
 import * as path from 'node:path'
 
 import { Status } from '../../src/api/git'
-import { runGit } from './git'
+import { runGit, runGitWithInput } from './git'
 import { Uri } from './vscode'
 
 export interface FakeChange
@@ -116,7 +116,7 @@ export class FakeRepository
 
 	async commit(message: string)
 	{
-		runGit(this.root, 'commit', '-q', '-m', message)
+		runGitWithInput(this.root, message, 'commit', '-q', '--file', '-')
 		this.refresh()
 	}
 }

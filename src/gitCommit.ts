@@ -71,7 +71,10 @@ export type MessageRefiner = (message: string) => string | undefined | Promise<s
 // This works on a temporary copy of the index, like `git commit --only` does.
 export async function commitOnly(rootPath: string, fileChanges: FileChange[], refineMessage: MessageRefiner = message => message)
 {
-	const pickedPaths = new Set(fileChanges.map(fileChange => fileChange.relativePath))
+	const pickedPaths = new Set(fileChanges.flatMap(fileChange =>
+		fileChange.renameOriginalRelativePath !== undefined
+			? [fileChange.relativePath, fileChange.renameOriginalRelativePath]
+			: [fileChange.relativePath]))
 	const workingTreePaths =
 		fileChanges
 			.filter(fileChange => fileChange.source === 'workingTree')
@@ -88,7 +91,12 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[], re
 	{
 		try
 		{
+			const indexStat = await fs.stat(indexPath)
 			await fs.copyFile(indexPath, tempIndexPath)
+			// Git uses the index mtime to identify racily clean entries. Keep
+			// the original timestamp (rounded down so precision loss cannot
+			// make a racy entry look older than the index).
+			await fs.utimes(tempIndexPath, indexStat.atime, Math.floor(indexStat.mtimeMs / 1000))
 		}
 		catch (error)
 		{

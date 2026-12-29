@@ -6,6 +6,7 @@ import * as path from 'node:path'
 import { type Change as GitChange, Status } from '../src/api/git'
 import { FileChange } from '../src/changes'
 import { commitOnly, getHead, NothingToCommitError, undoCommit } from '../src/gitCommit'
+import { popChanges } from '../src/selection'
 
 let root: string
 
@@ -92,6 +93,34 @@ describe('instant commit of picked files only', () =>
 		expect(lastFiles()).toEqual(['a.txt'])
 		expect(git('show', 'HEAD:a.txt')).toBe('staged\nunstaged\n')
 		expect(status()).toEqual([])
+	})
+
+	test.each([false, true])('detects a same-size edit when copying a racily clean index (other staged: %s)', async otherStaged =>
+	{
+		// Reproduce a racy index entry without relying on wall-clock timing or
+		// the filesystem's timestamp resolution. Ignore ctime like repositories
+		// configured for filesystems where it is not reliable.
+		git('config', 'core.trustctime', 'false')
+		const file = path.join(root, 'a.txt')
+		const index = path.join(root, '.git', 'index')
+		const timestamp = new Date('2024-01-01T00:00:00.500Z')
+		fs.utimesSync(file, timestamp, timestamp)
+		git('add', 'a.txt')
+		if (otherStaged)
+		{
+			write('b.txt', 'other staged\n')
+			git('add', 'b.txt')
+		}
+		fs.utimesSync(index, timestamp, timestamp)
+		write('a.txt', 'changed\n')
+		fs.utimesSync(file, timestamp, timestamp)
+
+		expect(git('diff', '--name-only').trim()).toBe('a.txt')
+		await commitOnly(root, [fromWorkingTree('a.txt', Status.MODIFIED)])
+
+		expect(lastFiles()).toEqual(['a.txt'])
+		expect(git('show', 'HEAD:a.txt')).toBe('changed\n')
+		expect(status()).toEqual(otherStaged ? ['M  b.txt'] : [])
 	})
 
 	test('other staged files stay staged and other unstaged files stay unstaged', async () =>
@@ -192,6 +221,124 @@ describe('instant commit of picked files only', () =>
 
 		expect(lastFiles()).toEqual(['[x]*.txt'])
 		expect(status()).toEqual(['?? x.txt'])
+	})
+})
+
+describe('staged renames selected individually or through a folder', () =>
+{
+	const oldName = 'notes/old name.txt'
+	const newName = 'notes/new name.txt'
+
+	function stageRename()
+	{
+		fs.mkdirSync(path.join(root, 'notes'))
+		write(oldName, 'original\n')
+		git('add', oldName)
+		git('commit', '-q', '-m', 'add note')
+		git('mv', oldName, newName)
+		write('b.txt', 'other staged\n')
+		git('add', 'b.txt')
+		return {
+			uri: { path: path.join(root, newName) },
+			originalUri: { path: path.join(root, oldName) },
+			renameUri: { path: path.join(root, newName) },
+			status: Status.INDEX_RENAMED,
+		} as unknown as GitChange
+	}
+
+	test.each([
+		['file in staged changes', newName, 'index'],
+		['folder in staged changes', 'notes', 'index'],
+		['file in explorer', newName, undefined],
+		['folder in explorer', 'notes', undefined],
+	] as const)('%s commits both sides and leaves unrelated changes staged', async (_label, selected, hint) =>
+	{
+		const rename = stageRename()
+		const staged = [rename, { uri: { path: path.join(root, 'b.txt') }, status: Status.INDEX_MODIFIED } as unknown as GitChange]
+		const files = popChanges(staged, [], path.join(root, selected), hint)
+			.map(([change, source]) => new FileChange(change, root, source))
+
+		await commitOnly(root, files)
+
+		expect(lastMessage()).toBe(`Rename ${newName}`)
+		expect(git('show', '--format=', '--name-status', '-M', 'HEAD').trim())
+			.toBe(`R100\t${oldName}\t${newName}`)
+		expect(git('show', `HEAD:${newName}`)).toBe('original\n')
+		expect(status()).toEqual(['M  b.txt'])
+	})
+
+	test('committing a staged rename leaves edits to its destination unstaged', async () =>
+	{
+		const rename = stageRename()
+		write(newName, 'original\nunstaged\n')
+
+		await commitOnly(root, [new FileChange(rename, root, 'index')])
+
+		expect(git('show', `HEAD:${newName}`)).toBe('original\n')
+		expect(status()).toEqual([` M "${newName}"`, 'M  b.txt'])
+	})
+
+	test('a staged rename leaves a recreated original path untracked', async () =>
+	{
+		const rename = stageRename()
+		write(oldName, 'recreated\n')
+
+		await commitOnly(root, [new FileChange(rename, root, 'index')])
+
+		expect(git('show', `HEAD:${newName}`)).toBe('original\n')
+		expect(git('ls-tree', '-r', '--name-only', 'HEAD').split('\n')).not.toContain(oldName)
+		expect(read(oldName)).toBe('recreated\n')
+		expect(status()).toEqual([`?? "${oldName}"`, 'M  b.txt'])
+	})
+
+	test('a staged copy does not pick an unrelated edit of its original', async () =>
+	{
+		write('a.txt', 'staged edit\n')
+		write('copy.txt', 'initial\n')
+		git('add', 'a.txt', 'copy.txt')
+		const copy = {
+			uri: { path: path.join(root, 'copy.txt') },
+			originalUri: { path: path.join(root, 'a.txt') },
+			renameUri: { path: path.join(root, 'copy.txt') },
+			status: Status.INDEX_COPIED,
+		} as unknown as GitChange
+
+		await commitOnly(root, [new FileChange(copy, root, 'index')])
+
+		expect(git('show', 'HEAD:a.txt')).toBe('initial\n')
+		expect(git('show', 'HEAD:copy.txt')).toBe('initial\n')
+		expect(status()).toEqual(['M  a.txt'])
+	})
+
+	test('deleting the staged rename destination commits the original deletion', async () =>
+	{
+		const rename = stageRename()
+		fs.rmSync(path.join(root, newName))
+		const changed = { uri: { path: path.join(root, newName) }, status: Status.DELETED } as unknown as GitChange
+		const files = popChanges([rename], [changed], path.join(root, 'notes'))
+			.map(([change, source]) => new FileChange(change, root, source))
+
+		await commitOnly(root, files)
+
+		expect(lastMessage()).toBe(`Delete ${oldName}`)
+		expect(git('show', '--format=', '--name-status', 'HEAD').trim()).toBe(`D\t${oldName}`)
+		expect(status()).toEqual(['M  b.txt'])
+	})
+
+	test('explorer selection includes the destination edits and the original deletion', async () =>
+	{
+		const rename = stageRename()
+		write(newName, 'original\nunstaged\n')
+		const changed = { uri: { path: path.join(root, newName) }, status: Status.MODIFIED } as unknown as GitChange
+		const files = popChanges([rename], [changed], path.join(root, 'notes'))
+			.map(([change, source]) => new FileChange(change, root, source))
+
+		await commitOnly(root, files)
+
+		expect(lastMessage()).toBe(`Rename ${newName}`)
+		expect(git('show', `HEAD:${newName}`)).toBe('original\nunstaged\n')
+		expect(git('ls-tree', '-r', '--name-only', 'HEAD').split('\n')).not.toContain(oldName)
+		expect(status()).toEqual(['M  b.txt'])
 	})
 })
 

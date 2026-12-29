@@ -100,6 +100,18 @@
       ],
       "commandPalette": [
         {
+          "command": "instantCommit.explorer",
+          "when": "false"
+        },
+        {
+          "command": "instantCommit.states",
+          "when": "false"
+        },
+        {
+          "command": "instantCommit.groups",
+          "when": "false"
+        },
+        {
           "command": "instantCommit.allChanges",
           "when": "false"
         }

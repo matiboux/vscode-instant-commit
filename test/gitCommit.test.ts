@@ -6,7 +6,7 @@ import * as path from 'node:path'
 import { type Change as GitChange, Status } from '../src/api/git'
 import { FileChange } from '../src/changes'
 import { commitOnly, getHead, NothingToCommitError, undoCommit } from '../src/gitCommit'
-import { popChanges } from '../src/selection'
+import { popChanges, popSelections } from '../src/selection'
 
 let root: string
 
@@ -360,6 +360,45 @@ describe('staged renames selected individually or through a folder', () =>
 		expect(git('show', `HEAD:${newName}`)).toBe('original\nunstaged\n')
 		expect(git('ls-tree', '-r', '--name-only', 'HEAD').split('\n')).not.toContain(oldName)
 		expect(status()).toEqual(['M  b.txt'])
+	})
+})
+
+describe('files moved out of the selected folder', () =>
+{
+	function stageMove()
+	{
+		fs.mkdirSync(path.join(root, 'src'))
+		write('src/moved.txt', 'original\n')
+		git('add', 'src')
+		git('commit', '-q', '-m', 'add src')
+		fs.mkdirSync(path.join(root, 'lib'))
+		git('mv', 'src/moved.txt', 'lib/moved.txt')
+		return {
+			uri: { path: path.join(root, 'lib/moved.txt') },
+			originalUri: { path: path.join(root, 'src/moved.txt') },
+			renameUri: { path: path.join(root, 'lib/moved.txt') },
+			status: Status.INDEX_RENAMED,
+		} as unknown as GitChange
+	}
+
+	async function commitSelected(staged: GitChange[], ...folders: string[])
+	{
+		const { picked, unmatched } = popSelections(staged, [], folders.map(folder => ({ path: path.join(root, folder) })))
+		expect(unmatched).toEqual([])
+		await commitOnly(root, picked.map(([change, source]) => new FileChange(change, root, source)))
+	}
+
+	test.each([
+		['the source folder', ['src']],
+		['the source then the destination folder', ['src', 'lib']],
+		['the destination then the source folder', ['lib', 'src']],
+	])('selecting %s commits the move', async (_label, folders) =>
+	{
+		await commitSelected([stageMove()], ...folders)
+
+		expect(lastMessage()).toBe('Move src/moved.txt to lib/moved.txt')
+		expect(git('show', '--format=', '--name-status', '-M', 'HEAD').trim()).toBe('R100\tsrc/moved.txt\tlib/moved.txt')
+		expect(status()).toEqual([])
 	})
 })
 

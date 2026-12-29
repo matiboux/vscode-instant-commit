@@ -2,10 +2,10 @@ import { inspect } from 'node:util'
 
 import * as vscode from 'vscode'
 
-import { type API as GitAPI, type Change as GitChange, type GitExtension, type Repository as GitRepository, Status as GitStatus } from './api/git'
-import { applyMessagePrefix, FileChange, generateMessage } from './changes'
-import type { GitSource } from './status'
-import { commitOnly, getHead, NothingToCommitError, undoCommit } from './gitCommit'
+import type { API as GitAPI, Change as GitChange, GitExtension, Repository as GitRepository } from './api/git'
+import { FileChange, type GitSource } from './changes'
+import { commitOnly, getHead, getStagedChanges, NothingToCommitError, undoCommit } from './gitCommit'
+import { applyMessagePrefix, generateMessage } from './message'
 import { findSingleContaining } from './repositoryPath'
 import { pickGroups, popSelections } from './selection'
 
@@ -79,15 +79,6 @@ function getWorkingTreeChanges(repository: GitRepository): GitChange[]
 	return changes
 }
 
-async function generateMessageStaged(repository: GitRepository)
-{
-	const fileChanges =
-		(await repository.diffIndexWithHEAD())
-			.map(change => new FileChange(change, repository.rootUri.path, 'index'))
-
-	return generateMessage(fileChanges)
-}
-
 // Apply the settings to a generated message, and let the user edit its title if asked to.
 // Returns undefined when the user cancels.
 async function refineMessage(message: string)
@@ -119,7 +110,6 @@ async function instantCommitAll(repository: GitRepository, fileChanges: FileChan
 	const fileChangesPaths =
 		fileChanges
 			.filter(fileChange => fileChange.source === 'workingTree')
-			.filter(fileChange => fileChange.status !== GitStatus.INDEX_DELETED)
 			.flatMap(fileChange =>
 				fileChange.unstagedOriginalPath !== undefined
 					? [fileChange.unstagedOriginalPath, fileChange.path]
@@ -130,7 +120,7 @@ async function instantCommitAll(repository: GitRepository, fileChanges: FileChan
 		await repository.add(fileChangesPaths)
 	}
 
-	const commitMessage = await refineMessage(await generateMessageStaged(repository))
+	const commitMessage = await refineMessage(generateMessage(await getStagedChanges(repository.rootUri.fsPath)))
 	if (commitMessage === undefined)
 	{
 		return undefined

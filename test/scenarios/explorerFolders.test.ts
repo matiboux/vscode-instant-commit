@@ -1,5 +1,8 @@
 // Right-click > Instant Commit on folders in the file explorer, alone or selected
 // along with files. VS Code passes the folders themselves.
+import * as fs from 'node:fs'
+import * as path from 'node:path'
+
 import { ui } from '../support/vscode'
 import { message, useWorkspace } from '../support/workspace'
 
@@ -43,10 +46,22 @@ describe('one folder', () =>
 		expect(workspace.message()).toBe(message(
 			'Update 3 files from modules/alpha/',
 			'Update modules/alpha/index.ts',
-			'Delete modules/alpha/tool/one.ts',
 			'Add modules/alpha/new.ts',
+			'Delete modules/alpha/tool/one.ts',
 		))
 		expect(workspace.status()).toEqual([' M README.md'])
+	})
+
+	test('a folder moved to a neighbor, from their common parent', async () =>
+	{
+		const { workspace } = env
+		workspace.move('modules/alpha/tool', 'modules/beta/tool')
+
+		await workspace.commitInExplorer('modules')
+
+		expect(workspace.committed()).toEqual(TOOL_MOVED)
+		expect(workspace.message()).toBe(TOOL_MOVE)
+		expect(workspace.status()).toEqual([])
 	})
 
 	test.each(['modules', 'modules/beta', 'modules/beta/tool'])('a staged folder move, from %s', async folder =>
@@ -89,6 +104,17 @@ describe('one folder', () =>
 
 describe('several folders, and folders with files', () =>
 {
+	test('both sides of an unstaged folder move', async () =>
+	{
+		const { workspace } = env
+		workspace.move('modules/alpha/tool', 'modules/beta/tool')
+
+		await workspace.commitInExplorer('modules/alpha', 'modules/beta')
+
+		expect(workspace.message()).toBe(TOOL_MOVE)
+		expect(workspace.status()).toEqual([])
+	})
+
 	test('a folder and a file', async () =>
 	{
 		const { workspace } = env
@@ -97,7 +123,7 @@ describe('several folders, and folders with files', () =>
 
 		await workspace.commitInExplorer('modules/alpha', 'README.md')
 
-		expect(workspace.message()).toBe(message('Update 2 files', 'Update modules/alpha/index.ts', 'Update README.md'))
+		expect(workspace.message()).toBe(message('Update 2 files', 'Update README.md', 'Update modules/alpha/index.ts'))
 		expect(workspace.status()).toEqual([])
 	})
 
@@ -107,6 +133,27 @@ describe('several folders, and folders with files', () =>
 		workspace.edit('modules/alpha/index.ts')
 
 		await workspace.commitInExplorer('modules/alpha', 'modules/alpha/index.ts')
+
+		expect(workspace.message()).toBe('Update modules/alpha/index.ts')
+	})
+
+	test('a folder without changes is left out of the message', async () =>
+	{
+		const { workspace } = env
+		workspace.edit('modules/alpha/index.ts')
+
+		await workspace.commitInExplorer('modules/alpha', 'modules/beta')
+
+		expect(workspace.message()).toBe('Update modules/alpha/index.ts')
+	})
+
+	test('an empty folder is left out of the commit', async () =>
+	{
+		const { workspace } = env
+		workspace.edit('modules/alpha/index.ts')
+		fs.mkdirSync(path.join(workspace.root, 'empty'))
+
+		await workspace.commitInExplorer('modules/alpha', 'empty')
 
 		expect(workspace.message()).toBe('Update modules/alpha/index.ts')
 	})

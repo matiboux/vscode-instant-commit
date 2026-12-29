@@ -42,8 +42,8 @@ describe('folders under "Changes"', () =>
 		expect(workspace.message()).toBe(message(
 			'Update 3 files from modules/alpha/',
 			'Update modules/alpha/index.ts',
-			'Delete modules/alpha/tool/one.ts',
 			'Add modules/alpha/new.ts',
+			'Delete modules/alpha/tool/one.ts',
 		))
 		expect(workspace.status()).toEqual([' M README.md'])
 	})
@@ -60,6 +60,29 @@ describe('folders under "Changes"', () =>
 			'Delete modules/alpha/tool/one.ts',
 			'Delete modules/alpha/tool/two.ts',
 		))
+		expect(workspace.status()).toEqual([])
+	})
+
+	test('a folder moved to a neighbor, from their common parent', async () =>
+	{
+		const { workspace } = env
+		workspace.move('modules/alpha/tool', 'modules/beta/tool')
+
+		await workspace.commitRows(workspace.changes('modules'))
+
+		expect(workspace.committed()).toEqual(TOOL_MOVED)
+		expect(workspace.message()).toBe(TOOL_MOVE)
+		expect(workspace.status()).toEqual([])
+	})
+
+	test('a folder moved to a neighbor, from both folders', async () =>
+	{
+		const { workspace } = env
+		workspace.move('modules/alpha/tool', 'modules/beta/tool')
+
+		await workspace.commitRows(workspace.changes('modules/alpha/tool', 'modules/beta/tool'))
+
+		expect(workspace.message()).toBe(TOOL_MOVE)
 		expect(workspace.status()).toEqual([])
 	})
 
@@ -194,7 +217,7 @@ describe('several folders, and folders with files', () =>
 
 		await workspace.commitRows(workspace.changes('modules/alpha', 'README.md'))
 
-		expect(workspace.message()).toBe(message('Update 2 files', 'Update modules/alpha/index.ts', 'Update README.md'))
+		expect(workspace.message()).toBe(message('Update 2 files', 'Update README.md', 'Update modules/alpha/index.ts'))
 		expect(workspace.status()).toEqual([])
 	})
 
@@ -225,4 +248,40 @@ describe('several folders, and folders with files', () =>
 		))
 		expect(workspace.status()).toEqual([])
 	})
+
+	test('a folder moved out, and the file that was left of the source folder', async () =>
+	{
+		const { workspace } = env
+		workspace.move('modules/alpha/tool', 'modules/beta/tool')
+		workspace.edit('modules/alpha/index.ts')
+
+		await workspace.commitRows(workspace.changes('modules/beta/tool', 'modules/alpha/tool'), workspace.changes('modules/alpha/index.ts'))
+
+		expect(workspace.message()).toBe(message(
+			'Update 3 files from modules/',
+			'Update modules/alpha/index.ts',
+			'Move modules/alpha/tool/one.ts to modules/beta/tool/one.ts',
+			'Move modules/alpha/tool/two.ts to modules/beta/tool/two.ts',
+		))
+		expect(workspace.status()).toEqual([])
+	})
+})
+
+test('moved files with identical contents are moves', async () =>
+{
+	const { workspace } = env
+	workspace.write('old/a/__init__.py', '')
+	workspace.write('old/b/__init__.py', '')
+	workspace.stage('old')
+	workspace.git('commit', '-q', '-m', 'add packages')
+	workspace.move('old', 'new')
+
+	await workspace.commitRows(workspace.changes('old', 'new'))
+
+	expect(workspace.message()).toBe(message(
+		'Move 2 files to new/',
+		'Move old/a/__init__.py to new/a/__init__.py',
+		'Move old/b/__init__.py to new/b/__init__.py',
+	))
+	expect(workspace.status()).toEqual([])
 })

@@ -1,5 +1,5 @@
 import { type Change as GitChange, Status as GitStatus } from './api/git'
-import type { GitSource } from './status'
+import type { GitSource } from './changes'
 
 export type PickedChange = [GitChange, GitSource]
 

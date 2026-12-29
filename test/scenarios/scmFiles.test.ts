@@ -92,6 +92,41 @@ describe('files under "Changes"', () =>
 		expect(workspace.message()).toBe('Add lib/a.ts')
 		expect(workspace.status()).toEqual([' D src/a.ts'])
 	})
+
+	test('both rows of a moved file are a move', async () =>
+	{
+		const { workspace } = env
+		workspace.move('src/a.ts', 'lib/a.ts')
+
+		await workspace.commitRows(workspace.changes('src/a.ts', 'lib/a.ts'))
+
+		expect(workspace.committed()).toEqual(['R src/a.ts lib/a.ts'])
+		expect(workspace.message()).toBe('Move src/a.ts to lib/a.ts')
+		expect(workspace.status()).toEqual([])
+	})
+
+	test('both rows of a renamed file are a rename', async () =>
+	{
+		const { workspace } = env
+		workspace.move('src/a.ts', 'src/z.ts')
+
+		await workspace.commitRows(workspace.changes('src/a.ts', 'src/z.ts'))
+
+		expect(workspace.message()).toBe('Rename src/z.ts')
+		expect(workspace.status()).toEqual([])
+	})
+
+	test('all the rows of several moved files are moves', async () =>
+	{
+		const { workspace } = env
+		workspace.move('src/a.ts', 'lib/a.ts')
+		workspace.move('src/b.ts', 'lib/b.ts')
+
+		await workspace.commitRows(workspace.changes('src/a.ts', 'src/b.ts', 'lib/a.ts', 'lib/b.ts'))
+
+		expect(workspace.message()).toBe(message('Move 2 files to lib/', 'Move src/a.ts to lib/a.ts', 'Move src/b.ts to lib/b.ts'))
+		expect(workspace.status()).toEqual([])
+	})
 })
 
 describe('files under "Staged Changes"', () =>
@@ -208,6 +243,18 @@ describe('files under both "Staged Changes" and "Changes"', () =>
 		await workspace.commitRows(workspace.staged('src/new.ts'), workspace.changes('src/a.ts'))
 
 		expect(workspace.message()).toBe(message('Update 2 files from src/', 'Update src/a.ts', 'Add src/new.ts'))
+		expect(workspace.status()).toEqual([])
+	})
+
+	test('a staged addition and a deletion of the same content are a move', async () =>
+	{
+		const { workspace } = env
+		workspace.move('src/a.ts', 'lib/a.ts')
+		workspace.stage('lib/a.ts')
+
+		await workspace.commitRows(workspace.staged('lib/a.ts'), workspace.changes('src/a.ts'))
+
+		expect(workspace.message()).toBe('Move src/a.ts to lib/a.ts')
 		expect(workspace.status()).toEqual([])
 	})
 })

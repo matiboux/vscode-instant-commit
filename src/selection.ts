@@ -69,7 +69,8 @@ export function popChanges(stagedChanges: GitChange[], workingTreeChanges: GitCh
 
 	const prefix = path.endsWith('/') ? path : `${path}/`
 	const picked: PickedChange[] = []
-	for (const candidate of [...stagedChanges, ...workingTreeChanges])
+	const candidates = sourceHint === 'index' ? [...stagedChanges] : [...stagedChanges, ...workingTreeChanges]
+	for (const candidate of candidates)
 	{
 		if (!candidate.uri.path.startsWith(prefix))
 		{

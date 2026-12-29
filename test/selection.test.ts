@@ -69,6 +69,16 @@ describe('popChanges', () =>
 		expect(staged).toHaveLength(1)
 	})
 
+	test('with the index hint, a folder leaves unstaged changes alone', () =>
+	{
+		const staged = [change('/r/dir/a')]
+		const changed = [change('/r/dir/a'), change('/r/dir/b')]
+		const picked = popChanges(staged, changed, '/r/dir', 'index')
+
+		expect(picked.map(([, source]) => source)).toEqual(['index'])
+		expect(changed).toHaveLength(2)
+	})
+
 	test('a folder does not match a sibling sharing its name prefix', () =>
 	{
 		expect(popChanges([change('/r/config-old/a')], [], '/r/config')).toHaveLength(0)

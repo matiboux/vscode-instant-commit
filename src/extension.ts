@@ -7,7 +7,7 @@ import { applyMessagePrefix, FileChange, generateMessage } from './changes'
 import type { GitSource } from './status'
 import { commitOnly, getHead, NothingToCommitError, undoCommit } from './gitCommit'
 import { findSingleContaining } from './repositoryPath'
-import { popChanges } from './selection'
+import { popSelections } from './selection'
 
 const output = vscode.window.createOutputChannel('Instant Commit')
 
@@ -214,24 +214,16 @@ async function instantCommitFiles(repository: GitRepository, resourceUris: vscod
 	log(`Staged files (${stagedFiles.length}):`, stagedFiles)
 	log(`Changed files (${changedFiles.length}):`, changedFiles)
 
-	const fileChanges: FileChange[] = []
-	for (let index = 0; index < resourceUris.length; index++)
-	{
-		const resourceUri = resourceUris[index]
-		const sourceHint = sourceHints[index]
+	const { picked, unmatched } = popSelections(
+		stagedFiles,
+		changedFiles,
+		resourceUris.map((resourceUri, index) => ({ path: resourceUri.path, sourceHint: sourceHints[index] })))
+	log(`Found ${picked.length} change(s), nothing for:`, unmatched)
 
-		const fullPath = resourceUri.path
-		const changes = popChanges(stagedFiles, changedFiles, fullPath, sourceHint)
-		log(`Found ${changes.length} change(s) for ${fullPath}`, changes)
-		if (changes.length > 0)
-		{
-			fileChanges.push(...changes.map(([change, source]) => new FileChange(change, repository.rootUri.path, source)))
-		}
-		else
-		{
-			fileChanges.push(new FileChange(fullPath, repository.rootUri.path))
-		}
-	}
+	const fileChanges = [
+		...picked.map(([change, source]) => new FileChange(change, repository.rootUri.path, source)),
+		...unmatched.map(unmatchedPath => new FileChange(unmatchedPath, repository.rootUri.path)),
+	]
 
 	if (fileChanges.length <= 0)
 	{

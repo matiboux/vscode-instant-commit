@@ -1,5 +1,5 @@
 import type { Change as GitChange } from '../src/api/git'
-import { popChange, popChanges } from '../src/selection'
+import { popChange, popChanges, popSelections } from '../src/selection'
 
 function change(path: string)
 {
@@ -87,5 +87,37 @@ describe('popChanges', () =>
 	test('an exact file match wins', () =>
 	{
 		expect(popChanges([change('/r/a')], [], '/r/a')).toHaveLength(1)
+	})
+})
+
+describe('popSelections', () =>
+{
+	test('both rows of a file give one whole file change, in either order', () =>
+	{
+		const rows = [{ path: '/r/a', sourceHint: 'index' }, { path: '/r/a', sourceHint: 'workingTree' }] as const
+
+		for (const selections of [[rows[0], rows[1]], [rows[1], rows[0]]])
+		{
+			const { picked, unmatched } = popSelections([change('/r/a')], [change('/r/a')], selections)
+
+			expect(picked.map(([, source]) => source)).toEqual(['workingTree'])
+			expect(unmatched).toEqual([])
+		}
+	})
+
+	test('a file selected along with its folder is not listed again', () =>
+	{
+		const { picked, unmatched } = popSelections([], [change('/r/dir/a')], [{ path: '/r/dir' }, { path: '/r/dir/a' }])
+
+		expect(picked).toHaveLength(1)
+		expect(unmatched).toEqual([])
+	})
+
+	test('a path without any change is reported once', () =>
+	{
+		const { picked, unmatched } = popSelections([], [], [{ path: '/r/a' }, { path: '/r/a' }])
+
+		expect(picked).toEqual([])
+		expect(unmatched).toEqual(['/r/a'])
 	})
 })

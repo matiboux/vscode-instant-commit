@@ -130,6 +130,24 @@ describe('moved files', () =>
 		expect(message).toBe('Move 2 files to src/\n\nMove a.ts to src/a.ts\nMove b.ts to src/b.ts')
 	})
 
+	test('deleted rename destinations use the original folder in the summary', () =>
+	{
+		const change = new FileChange(
+			{
+				uri: { path: `${ROOT}/new/a.ts` },
+				originalUri: { path: `${ROOT}/old/a.ts` },
+				renameUri: { path: `${ROOT}/new/a.ts` },
+				status: Status.DELETED,
+			} as unknown as GitChange,
+			ROOT,
+			'workingTree',
+		)
+		const deleted = workingTree('old/b.ts', Status.DELETED)
+
+		expect(generateMessage([change, deleted])).toBe('Delete 2 files from old/\n\nDelete old/a.ts\nDelete old/b.ts')
+		expect(generateMessage([deleted, change])).toBe('Delete 2 files from old/\n\nDelete old/b.ts\nDelete old/a.ts')
+	})
+
 	test('moves mixed with other changes are summarised as updates', () =>
 	{
 		const message = generateMessage([moved('a.ts', 'src/a.ts'), workingTree('src/b.ts', Status.MODIFIED)])

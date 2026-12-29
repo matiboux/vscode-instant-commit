@@ -58,6 +58,14 @@ export class FileChange
 			&& path.posix.dirname(this.originalRelativePath) !== path.posix.dirname(this.relativePath)
 	}
 
+	// A deleted rename removes the old path, not the vanished destination.
+	get messageRelativePath()
+	{
+		return this.status === GitStatus.DELETED && this.renameOriginalRelativePath !== undefined
+			? this.renameOriginalRelativePath
+			: this.relativePath
+	}
+
 	get action()
 	{
 		return this.isMove ? 'Move' : statusToString(this.status)
@@ -94,15 +102,15 @@ function findLongestPathPrefix(a: string, b: string)
 export function generateMessage(fileChanges: FileChange[])
 {
 	const lines = []
-	let commonPath = fileChanges.length >= 1 ? fileChanges[0].relativePath : undefined
+	let commonPath = fileChanges.length >= 1 ? fileChanges[0].messageRelativePath : undefined
 	let commonAction = fileChanges.length >= 1 ? fileChanges[0].action : undefined
 
 	for (const fileChange of fileChanges)
 	{
 		// Update common path
-		if (commonPath && commonPath !== fileChange.path)
+		if (commonPath && commonPath !== fileChange.messageRelativePath)
 		{
-			commonPath = findLongestPathPrefix(commonPath, fileChange.relativePath)
+			commonPath = findLongestPathPrefix(commonPath, fileChange.messageRelativePath)
 		}
 
 		// Update common action
@@ -114,9 +122,7 @@ export function generateMessage(fileChanges: FileChange[])
 		lines.push(
 			fileChange.isMove
 				? `Move ${fileChange.originalRelativePath} to ${fileChange.relativePath}`
-				: fileChange.status === GitStatus.DELETED && fileChange.renameOriginalRelativePath !== undefined
-					? `Delete ${fileChange.renameOriginalRelativePath}`
-					: `${fileChange.action} ${fileChange.relativePath}`)
+				: `${fileChange.action} ${fileChange.messageRelativePath}`)
 	}
 
 	if (fileChanges.length > 1)

@@ -91,7 +91,12 @@ export async function commitOnly(rootPath: string, fileChanges: FileChange[], re
 	{
 		try
 		{
+			const indexStat = await fs.stat(indexPath)
 			await fs.copyFile(indexPath, tempIndexPath)
+			// Git uses the index mtime to identify racily clean entries. Keep
+			// the original timestamp (rounded down so precision loss cannot
+			// make a racy entry look older than the index).
+			await fs.utimes(tempIndexPath, indexStat.atime, Math.floor(indexStat.mtimeMs / 1000))
 		}
 		catch (error)
 		{

@@ -95,6 +95,34 @@ describe('instant commit of picked files only', () =>
 		expect(status()).toEqual([])
 	})
 
+	test.each([false, true])('detects a same-size edit when copying a racily clean index (other staged: %s)', async otherStaged =>
+	{
+		// Reproduce a racy index entry without relying on wall-clock timing or
+		// the filesystem's timestamp resolution. Ignore ctime like repositories
+		// configured for filesystems where it is not reliable.
+		git('config', 'core.trustctime', 'false')
+		const file = path.join(root, 'a.txt')
+		const index = path.join(root, '.git', 'index')
+		const timestamp = new Date('2024-01-01T00:00:00.500Z')
+		fs.utimesSync(file, timestamp, timestamp)
+		git('add', 'a.txt')
+		if (otherStaged)
+		{
+			write('b.txt', 'other staged\n')
+			git('add', 'b.txt')
+		}
+		fs.utimesSync(index, timestamp, timestamp)
+		write('a.txt', 'changed\n')
+		fs.utimesSync(file, timestamp, timestamp)
+
+		expect(git('diff', '--name-only').trim()).toBe('a.txt')
+		await commitOnly(root, [fromWorkingTree('a.txt', Status.MODIFIED)])
+
+		expect(lastFiles()).toEqual(['a.txt'])
+		expect(git('show', 'HEAD:a.txt')).toBe('changed\n')
+		expect(status()).toEqual(otherStaged ? ['M  b.txt'] : [])
+	})
+
 	test('other staged files stay staged and other unstaged files stay unstaged', async () =>
 	{
 		write('a.txt', 'changed\n')
